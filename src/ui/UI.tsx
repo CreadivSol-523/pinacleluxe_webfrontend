@@ -7,17 +7,17 @@ export function ColorPicker({ label, value, onChange, presets }: { label: string
    return (
       <div>
          <Label>{label}</Label>
-         <div className="flex items-center gap-3">
+         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
             {/* Custom picker */}
             <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-[#B8975A]/20 shrink-0">
                <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 w-[200%] h-[200%] -top-2 -left-2 cursor-pointer opacity-0" />
                <div className="w-full h-full rounded-lg" style={{ backgroundColor: value }} />
             </div>
             <p className="text-[12px] font-mono text-[#5E5F60] w-20">{value}</p>
-            {/* Presets */}
-            <div className="flex items-center gap-1.5 flex-wrap">
+            {/* Presets — mobile pe agli line mein full width */}
+            <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
                {presets.map((c) => (
-                  <button key={c} onClick={() => onChange(c)} title={c} className={`w-7 h-7 rounded-md border-2 transition-all ${value === c ? "border-[#B8975A] scale-110" : "border-transparent hover:border-[#B8975A]/40"}`} style={{ backgroundColor: c }} />
+                  <button key={c} onClick={() => onChange(c)} title={c} aria-label={c} className={`w-8 h-8 sm:w-7 sm:h-7 rounded-md border-2 transition-all ${value === c ? "border-[#B8975A] scale-110" : "border-transparent hover:border-[#B8975A]/40"}`} style={{ backgroundColor: c }} />
                ))}
             </div>
          </div>
@@ -41,20 +41,23 @@ export const FieldInput = ({ value, onChange, placeholder, error, maxLength }: {
 
 export const Toggle = ({ active, onChange }: { active: boolean; onChange: () => void }) => (
    <button
+      type="button"
+      role="switch"
+      aria-checked={active}
       onClick={onChange}
       className={`relative w-10 h-5 rounded-full transition-colors duration-200 shrink-0 cursor-pointer
          ${active ? "bg-[#B8975A]" : "bg-[#5E5F60]/30"}`}
    >
       <span
-         className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 
-            ${active ? "-translate-x-4.5" : "translate-x-0.5"}`}
+         className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200
+            ${active ? "translate-x-5" : "translate-x-0"}`}
       />
    </button>
 );
 
 export function SaveBar({ onSave, saving, saved }: { onSave: () => void; saving: boolean; saved: boolean }) {
    return (
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#B8975A]/10 mt-2">
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#B8975A]/10 mt-2">
          {saved && (
             <span className="flex items-center gap-1.5 text-[12px] text-green-500">
                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -91,16 +94,16 @@ export function TopBarPreview({ config }: { config: TopBarConfig }) {
       <div className="rounded-xl overflow-hidden border border-[#B8975A]/10">
          {/* Browser chrome mockup */}
          <div className="bg-[#2A2A2A] px-3 py-2 flex items-center gap-2">
-            <div className="flex gap-1.5">
+            <div className="flex gap-1.5 shrink-0">
                <div className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
                <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/70" />
                <div className="w-2.5 h-2.5 rounded-full bg-green-500/70" />
             </div>
-            <div className="flex-1 mx-2 bg-[#3A3A3A] rounded px-3 py-1 text-[10px] text-[#888]">pinacleluxe.com</div>
+            <div className="flex-1 min-w-0 truncate mx-2 bg-[#3A3A3A] rounded px-3 py-1 text-[10px] text-[#888]">pinacleluxe.com</div>
          </div>
          {/* Top bar */}
          <div
-            className="py-2.5 px-4 text-center text-[12px] font-medium tracking-[0.05em] transition-all duration-300"
+            className="py-2.5 px-3 sm:px-4 text-center text-[11px] sm:text-[12px] font-medium tracking-[0.05em] transition-all duration-300 wrap-break-word"
             style={{
                backgroundColor: config.enabled ? config.bgColor : "#2C2C2C",
                color: config.enabled ? config.textColor : "#666",
@@ -109,10 +112,10 @@ export function TopBarPreview({ config }: { config: TopBarConfig }) {
          >
             {config.enabled ? config.message || "Your announcement text will appear here..." : "Top bar is disabled"}
          </div>
-         {/* Fake nav */}
-         <div className="bg-[#F5F0E8] px-4 py-3 flex items-center justify-between">
+         {/* Fake nav — chhoti screen pe nav links hide */}
+         <div className="bg-[#F5F0E8] px-4 py-3 flex items-center justify-between gap-3">
             <div className="w-20 h-3 bg-[#B8975A]/30 rounded" />
-            <div className="flex gap-4">
+            <div className="hidden sm:flex gap-4">
                {[1, 2, 3, 4].map((i) => (
                   <div key={i} className="w-12 h-2 bg-[#5E5F60]/20 rounded" />
                ))}
@@ -124,24 +127,24 @@ export function TopBarPreview({ config }: { config: TopBarConfig }) {
 }
 
 export const SectionCard = ({ children, title, description }: { children: React.ReactNode; title: string; description: string }) => (
-   <div className="bg-staticSecondaryBG rounded-2xl border border-[#B8975A]/15 overflow-hidden">
-      <div className="px-6 py-5 border-b border-[#B8975A]/10 flex items-center gap-3">
-         <div className="w-1 h-8 rounded-full bg-[#B8975A]/60" />
-         <div>
+   <div className="bg-staticSecondaryBG rounded-2xl border border-[#B8975A]/15 overflow-hidden w-full min-w-0">
+      <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-[#B8975A]/10 flex items-center gap-3">
+         <div className="w-1 h-8 rounded-full bg-[#B8975A]/60 shrink-0" />
+         <div className="min-w-0">
             <h3 className="text-[14px] font-semibold text-headingColor tracking-[0.02em]">{title}</h3>
             <p className="text-[11px] text-[#5E5F60] mt-0.5">{description}</p>
          </div>
       </div>
-      <div className="px-6 py-5">{children}</div>
+      <div className="px-4 sm:px-6 py-4 sm:py-5">{children}</div>
    </div>
 );
 
 // ── Info row ──────────────────────────────────────────────────────────────────
 export function InfoRow({ label, value }: { label: string; value: string }) {
    return (
-      <div className="flex items-center justify-between py-2.5 border-b border-[#B8975A]/8 last:border-0">
+      <div className="flex items-center justify-between gap-3 py-2.5 border-b border-[#B8975A]/8 last:border-0">
          <p className="text-[11px] text-[#5E5F60]">{label}</p>
-         <p className="text-[12px] font-medium text-headingColor">{value}</p>
+         <p className="text-[12px] font-medium text-headingColor text-right wrap-break-word min-w-0">{value}</p>
       </div>
    );
 }
@@ -150,7 +153,7 @@ export function InfoIconRow({ icon, value }: { icon: React.ReactNode; value: str
    return (
       <div className="flex items-center gap-2.5">
          <span className="text-[#5E5F60] shrink-0">{icon}</span>
-         <p className="text-[12px] text-headingColor">{value}</p>
+         <p className="text-[12px] text-headingColor wrap-break-word min-w-0">{value}</p>
       </div>
    );
 }

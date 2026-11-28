@@ -32,8 +32,8 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^19",
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
     "shadcn": "^3.8.5",

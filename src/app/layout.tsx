@@ -4,8 +4,6 @@ import { StoreHydration } from "@/Hooks/useHydration";
 import { NotificationProvider } from "@/context/NotificationContext";
 import StoreProvider from "./StoreProvider";
 import LoaderOverlay from "@/components/Loader/LoaderOverlay";
-import { Suspense } from "react";
-import RouteChangeLoader from "@/components/Loader/RouteChangeLoader";
 import { interRegular, interMedium, interSemiBold } from "@/lib/fonts";
 
 export const metadata: Metadata = {

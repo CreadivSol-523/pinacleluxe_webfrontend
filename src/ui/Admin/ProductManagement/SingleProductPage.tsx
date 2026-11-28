@@ -87,9 +87,9 @@ export default function SingleProductPage() {
    useEffect(() => {
       if (detectedLocation) {
          if (!detectedLocation.isPakistan) {
-            setCountryCode("GB");
+            setCountryCode(detectedLocation.countryCode);
          } else {
-            setCountryCode(detectedLocation.countryCode || "GB");
+            setCountryCode(detectedLocation.countryCode);
          }
       }
    }, [detectedLocation]);

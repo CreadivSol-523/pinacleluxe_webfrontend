@@ -5,7 +5,7 @@ import { Label, SaveBar, SectionCard, Toggle } from "@/ui/UI";
 import { useEffect, useRef, useState } from "react";
 
 // ── Image Upload Box ──────────────────────────────────────────────────────────
-function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { label: string; hint: string; previewUrl: string; onChange: (file: File | null, previewUrl: string) => void; aspectClass: string }) {
+function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass, className = "" }: { label: string; hint: string; previewUrl: string; onChange: (file: File | null, previewUrl: string) => void; aspectClass: string; className?: string }) {
    const fileRef = useRef<HTMLInputElement>(null);
    const [dragging, setDragging] = useState(false);
 
@@ -36,8 +36,8 @@ function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { la
    };
 
    return (
-      <div className="flex flex-col gap-2">
-         <div className="flex items-center justify-between">
+      <div className={`flex flex-col gap-2 min-w-0 ${className}`}>
+         <div className="flex flex-wrap items-center justify-between gap-x-3">
             <Label>{label}</Label>
             <p className="text-[10px] text-[#5E5F60]/70 mb-1.5">{hint}</p>
          </div>
@@ -57,7 +57,7 @@ function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { la
                <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previewUrl} alt="" className="w-full h-full object-cover" />
-                  {/* Replace overlay */}
+                  {/* Replace overlay (hover devices) — touch pe tap karne se picker khulta hai */}
                   <div className="absolute inset-0 bg-black/0 hover:bg-black/40 transition-all duration-200 flex items-center justify-center opacity-0 hover:opacity-100">
                      <div className="flex flex-col items-center gap-1.5">
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="text-white">
@@ -69,11 +69,13 @@ function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { la
                   </div>
                   {/* Remove button */}
                   <button
+                     type="button"
+                     aria-label="Remove image"
                      onClick={(e) => {
                         e.stopPropagation();
                         handleRemove();
                      }}
-                     className="absolute top-2 right-2 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center shadow hover:bg-red-600 transition-colors"
+                     className="absolute top-2 right-2 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-red-500 text-white flex items-center justify-center shadow hover:bg-red-600 transition-colors"
                   >
                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                         <path d="M1 1l8 8M9 1L1 9" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
@@ -117,14 +119,14 @@ function HeroPreview({ enabled, desktopPreview, mobilePreview }: { enabled: bool
    return (
       <div className="flex flex-col gap-2">
          {/* Mode toggle */}
-         <div className="flex items-center justify-between">
+         <div className="flex flex-wrap items-center justify-between gap-2">
             <Label>Live Preview</Label>
             <div className="flex items-center bg-[#F5F0E8] border border-[#B8975A]/20 rounded-lg overflow-hidden">
                {(["desktop", "mobile"] as const).map((mode) => (
                   <button
                      key={mode}
                      onClick={() => setPreviewMode(mode)}
-                     className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] transition-colors
+                     className={`flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-[11px] transition-colors
                         ${previewMode === mode ? "bg-primaryBG text-[#B8975A]" : "text-[#5E5F60] hover:text-headingColor"}`}
                   >
                      {mode === "desktop" ? (
@@ -148,22 +150,22 @@ function HeroPreview({ enabled, desktopPreview, mobilePreview }: { enabled: bool
          <div className={`rounded-xl overflow-hidden border border-[#B8975A]/10 transition-all duration-300 ${previewMode === "mobile" ? "max-w-[220px] mx-auto" : "w-full"}`}>
             {/* Chrome bar */}
             <div className="bg-[#2A2A2A] px-3 py-2 flex items-center gap-2">
-               <div className="flex gap-1.5">
+               <div className="flex gap-1.5 shrink-0">
                   <div className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
                   <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/70" />
                   <div className="w-2.5 h-2.5 rounded-full bg-green-500/70" />
                </div>
-               <div className="flex-1 mx-2 bg-[#3A3A3A] rounded px-3 py-1 text-[10px] text-[#888]">pinacleluxe.com</div>
+               <div className="flex-1 min-w-0 truncate mx-2 bg-[#3A3A3A] rounded px-3 py-1 text-[10px] text-[#888]">pinacleluxe.com</div>
             </div>
 
             {/* Fake top bar */}
-            <div className="py-1.5 text-center text-[9px] bg-[#1A1209] text-[#B8975A]">Free shipping on orders above Rs 5,000</div>
+            <div className="py-1.5 px-2 text-center text-[9px] bg-[#1A1209] text-[#B8975A]">Free shipping on orders above Rs 5,000</div>
 
-            {/* Fake nav — hide on mobile */}
+            {/* Fake nav — hide on mobile mode */}
             {previewMode === "desktop" && (
-               <div className="bg-[#F5F0E8] px-4 py-2 flex items-center justify-between border-b border-[#B8975A]/10">
+               <div className="bg-[#F5F0E8] px-4 py-2 flex items-center justify-between gap-3 border-b border-[#B8975A]/10">
                   <div className="w-14 h-2 bg-[#B8975A]/30 rounded" />
-                  <div className="flex gap-3">
+                  <div className="hidden sm:flex gap-3">
                      {[1, 2, 3, 4].map((i) => (
                         <div key={i} className="w-10 h-1.5 bg-[#5E5F60]/20 rounded" />
                      ))}
@@ -172,8 +174,8 @@ function HeroPreview({ enabled, desktopPreview, mobilePreview }: { enabled: bool
                </div>
             )}
 
-            {/* Hero image area */}
-            <div className={`w-full bg-[#2C2C2C] flex items-center justify-center transition-all duration-300 ${previewMode === "desktop" ? "h-[200px]" : "h-[280px]"}`}>
+            {/* Hero image area — aspect ratio se, taake har width pe proportion sahi rahe */}
+            <div className={`w-full bg-[#2C2C2C] flex items-center justify-center transition-all duration-300 ${previewMode === "desktop" ? "aspect-[16/7]" : "aspect-[3/4]"}`}>
                {!enabled ? (
                   <p className="text-[11px] text-[#666]">Hero is disabled</p>
                ) : img ? (
@@ -233,14 +235,14 @@ export default function ChangeHeroSection({ initialHero, handleSaveHero, handleU
 
    return (
       <SectionCard title="Hero Section" description="Full-width hero image shown at the top of the homepage">
-         <div className="flex flex-col gap-6">
+         <div className="flex flex-col gap-5 sm:gap-6">
             {/* Enable / Disable */}
-            <div className="flex items-center justify-between p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
-               <div>
+            <div className="flex items-center justify-between gap-4 p-3 sm:p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
+               <div className="min-w-0">
                   <p className="text-[13px] font-medium text-headingColor">Enable Hero Section</p>
                   <p className="text-[11px] text-[#5E5F60] mt-0.5">Show or hide the hero image on homepage</p>
                </div>
-               <div className="flex items-center gap-3">
+               <div className="flex items-center gap-3 shrink-0">
                   <span className={`text-[11px] font-medium ${hero.enabled ? "text-green-500" : "text-[#5E5F60]"}`}>{hero.enabled ? "Active" : "Hidden"}</span>
                   <Toggle
                      active={hero.enabled}
@@ -252,8 +254,8 @@ export default function ChangeHeroSection({ initialHero, handleSaveHero, handleU
                </div>
             </div>
 
-            {/* Image uploads */}
-            <div className="grid grid-cols-2 gap-5">
+            {/* Image uploads — mobile/tablet pe 1 column, lg+ pe 2 columns */}
+            <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] items-start gap-5">
                <ImageUploadBox
                   label="Desktop Image"
                   hint="Recommended: 1920×800px"
@@ -273,6 +275,7 @@ export default function ChangeHeroSection({ initialHero, handleSaveHero, handleU
                      setSaved(false);
                   }}
                   aspectClass="aspect-[3/4]"
+                  className="w-full max-w-xs sm:max-w-sm mx-auto lg:max-w-none"
                />
             </div>
 

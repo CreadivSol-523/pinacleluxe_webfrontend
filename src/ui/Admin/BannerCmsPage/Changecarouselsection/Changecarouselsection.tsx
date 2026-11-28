@@ -37,8 +37,8 @@ function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { la
    };
 
    return (
-      <div className="flex flex-col gap-2">
-         <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-2 min-w-0">
+         <div className="flex flex-wrap items-center justify-between gap-x-3">
             <Label>{label}</Label>
             <p className="text-[10px] text-[#5E5F60]/70 mb-1.5">{hint}</p>
          </div>
@@ -68,11 +68,13 @@ function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { la
                      </div>
                   </div>
                   <button
+                     type="button"
+                     aria-label="Remove image"
                      onClick={(e) => {
                         e.stopPropagation();
                         handleRemove();
                      }}
-                     className="absolute top-2 right-2 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center shadow hover:bg-red-600 transition-colors"
+                     className="absolute top-2 right-2 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-red-500 text-white flex items-center justify-center shadow hover:bg-red-600 transition-colors"
                   >
                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                         <path d="M1 1l8 8M9 1L1 9" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
@@ -199,14 +201,14 @@ export default function ChangeCarouselSection({ initialCarousel, handleSaveCarou
 
    return (
       <SectionCard title="Inspiration Carousel" description="Manage the 'World of Inspiration' slider shown on the homepage">
-         <div className="flex flex-col gap-6">
+         <div className="flex flex-col gap-5 sm:gap-6">
             {/* Enable / Disable */}
-            <div className="flex items-center justify-between p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
-               <div>
+            <div className="flex items-center justify-between gap-4 p-3 sm:p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
+               <div className="min-w-0">
                   <p className="text-[13px] font-medium text-headingColor">Enable Carousel</p>
                   <p className="text-[11px] text-[#5E5F60] mt-0.5">Show or hide this section on homepage</p>
                </div>
-               <div className="flex items-center gap-3">
+               <div className="flex items-center gap-3 shrink-0">
                   <span className={`text-[11px] font-medium ${enabled ? "text-green-500" : "text-[#5E5F60]"}`}>{enabled ? "Active" : "Hidden"}</span>
                   <Toggle
                      active={enabled}
@@ -220,34 +222,47 @@ export default function ChangeCarouselSection({ initialCarousel, handleSaveCarou
 
             {/* Slides list */}
             <div className="flex flex-col gap-4">
-               <div className="flex items-center justify-between">
+               <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label>Slides ({slides.length})</Label>
-                  <button onClick={addSlide} className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium rounded-full bg-primaryBG text-[#B8975A] border border-[#B8975A]/20 hover:border-[#B8975A]/40 transition-colors">
+                  <button onClick={addSlide} className="flex items-center gap-1.5 px-3.5 sm:px-3 py-2 sm:py-1.5 text-[11px] font-medium rounded-full bg-primaryBG text-[#B8975A] border border-[#B8975A]/20 hover:border-[#B8975A]/40 transition-colors">
                      + Add Slide
                   </button>
                </div>
 
                {slides.length === 0 && (
-                  <div className="flex flex-col items-center justify-center gap-2 py-10 border-2 border-dashed border-[#B8975A]/20 rounded-xl bg-[#F5F0E8]">
-                     <p className="text-[12px] text-[#5E5F60]">
+                  <div className="flex flex-col items-center justify-center gap-2 py-10 px-4 border-2 border-dashed border-[#B8975A]/20 rounded-xl bg-[#F5F0E8]">
+                     <p className="text-[12px] text-[#5E5F60] text-center">
                         No slide available <strong> + Add Slide. </strong>
                      </p>
                   </div>
                )}
 
-               <div className="grid grid-cols-3 gap-5">
+               {/* 1 col (phone) → 2 cols (sm+) → 3 cols (xl+) */}
+               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                   {slides.map((slide, index) => (
-                     <div key={slide.id} className="flex flex-col gap-3 p-4 rounded-xl border border-[#B8975A]/10 bg-white">
+                     <div key={slide.id} className="flex flex-col gap-3 p-3 sm:p-4 rounded-xl border border-[#B8975A]/10 bg-white min-w-0">
                         <div className="flex items-center justify-between">
                            <span className="text-[11px] font-medium text-[#5E5F60]">Slide {index + 1}</span>
-                           <div className="flex items-center gap-1">
-                              <button onClick={() => moveSlide(index, "up")} disabled={index === 0} className="w-6 h-6 flex items-center justify-center rounded-md border border-[#B8975A]/20 text-[#5E5F60] disabled:opacity-30 hover:border-[#B8975A]/40">
+                           <div className="flex items-center gap-1.5 sm:gap-1">
+                              <button
+                                 type="button"
+                                 aria-label="Move slide up"
+                                 onClick={() => moveSlide(index, "up")}
+                                 disabled={index === 0}
+                                 className="w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center rounded-md border border-[#B8975A]/20 text-[#5E5F60] disabled:opacity-30 hover:border-[#B8975A]/40"
+                              >
                                  ↑
                               </button>
-                              <button onClick={() => moveSlide(index, "down")} disabled={index === slides.length - 1} className="w-6 h-6 flex items-center justify-center rounded-md border border-[#B8975A]/20 text-[#5E5F60] disabled:opacity-30 hover:border-[#B8975A]/40">
+                              <button
+                                 type="button"
+                                 aria-label="Move slide down"
+                                 onClick={() => moveSlide(index, "down")}
+                                 disabled={index === slides.length - 1}
+                                 className="w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center rounded-md border border-[#B8975A]/20 text-[#5E5F60] disabled:opacity-30 hover:border-[#B8975A]/40"
+                              >
                                  ↓
                               </button>
-                              <button onClick={() => removeSlide(slide.id)} className="w-6 h-6 flex items-center justify-center rounded-md bg-red-500 text-white hover:bg-red-600 ml-1">
+                              <button type="button" aria-label="Remove slide" onClick={() => removeSlide(slide.id)} className="w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center rounded-md bg-red-500 text-white hover:bg-red-600 ml-1">
                                  <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
                                     <path d="M1 1l8 8M9 1L1 9" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
                                  </svg>
@@ -264,7 +279,7 @@ export default function ChangeCarouselSection({ initialCarousel, handleSaveCarou
                               value={slide.text}
                               onChange={(e) => updateSlide(slide.id, { text: e.target.value })}
                               placeholder="@username"
-                              className="w-full px-3 py-2 text-[12px] rounded-lg border border-[#B8975A]/20 bg-[#F5F0E8] text-headingColor placeholder:text-[#5E5F60]/50 focus:outline-none focus:border-[#B8975A]/50"
+                              className="w-full px-3 py-2.5 sm:py-2 text-[12px] rounded-lg border border-[#B8975A]/20 bg-[#F5F0E8] text-headingColor placeholder:text-[#5E5F60]/50 focus:outline-none focus:border-[#B8975A]/50"
                            />
                         </div>
                      </div>

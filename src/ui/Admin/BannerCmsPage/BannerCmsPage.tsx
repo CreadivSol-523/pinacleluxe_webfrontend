@@ -67,25 +67,27 @@ export default function BannerCmsPage() {
    }, [getWebSectionLoading]);
 
    return (
-      <div className="flex flex-col gap-8 p-6">
+      <div className="flex flex-col gap-5 sm:gap-8 p-3 sm:p-5 lg:p-6 w-full min-w-0">
          {/* Page header */}
-         <div className="flex items-center justify-between">
-            <div>
-               <h1 className="font-serif text-[24px] font-semibold text-headingColor tracking-[0.02em]">Banner & CMS</h1>
+         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="min-w-0">
+               <h1 className="font-serif text-[22px] sm:text-[24px] font-semibold text-headingColor tracking-[0.02em]">Banner & CMS</h1>
                <p className="text-[12px] text-[#5E5F60] mt-1">Manage banners, announcements, and homepage sections</p>
             </div>
-            <div className="flex items-center gap-2">
+
+            {/* Section tabs — mobile pe horizontal scroll, sm+ pe wrap */}
+            <div className="flex items-center gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap pb-1 sm:pb-0 -mx-3 px-3 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                {sections.map((s) => (
                   <button
                      key={s.key}
                      onClick={() => setActive(s.key)}
-                     className={`px-3 py-1.5 text-[11px] font-medium rounded-full border transition-all duration-150
+                     className={`shrink-0 whitespace-nowrap px-3.5 sm:px-3 py-2 sm:py-1.5 text-[11px] font-medium rounded-full border transition-all duration-150
                         ${active === s.key ? "bg-primaryBG text-[#B8975A] border-[#B8975A]/20" : "bg-[#F5F0E8] text-[#5E5F60] border-[#B8975A]/10 hover:text-headingColor hover:border-[#B8975A]/30"}`}
                   >
                      {s.label}
                   </button>
                ))}
-               <span className="px-3 py-1.5 bg-[#F5F0E8] text-[#5E5F60] text-[11px] rounded-full border border-[#B8975A]/10 opacity-40 cursor-not-allowed">+ More</span>
+               <span className="shrink-0 whitespace-nowrap px-3.5 sm:px-3 py-2 sm:py-1.5 bg-[#F5F0E8] text-[#5E5F60] text-[11px] rounded-full border border-[#B8975A]/10 opacity-40 cursor-not-allowed">+ More</span>
             </div>
          </div>
 

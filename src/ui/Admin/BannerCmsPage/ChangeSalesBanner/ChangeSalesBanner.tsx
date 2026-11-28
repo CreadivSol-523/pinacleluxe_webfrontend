@@ -14,21 +14,21 @@ function SalesBannerPreview({ config }: { config: SalesBannerConfig }) {
       <div className="rounded-xl overflow-hidden border border-[#B8975A]/10">
          {/* Browser chrome */}
          <div className="bg-[#2A2A2A] px-3 py-2 flex items-center gap-2">
-            <div className="flex gap-1.5">
+            <div className="flex gap-1.5 shrink-0">
                <div className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
                <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/70" />
                <div className="w-2.5 h-2.5 rounded-full bg-green-500/70" />
             </div>
-            <div className="flex-1 mx-2 bg-[#3A3A3A] rounded px-3 py-1 text-[10px] text-[#888]">pinacleluxe.com</div>
+            <div className="flex-1 min-w-0 truncate mx-2 bg-[#3A3A3A] rounded px-3 py-1 text-[10px] text-[#888]">pinacleluxe.com</div>
          </div>
 
          {/* Fake top bar */}
-         <div className="py-1.5 px-4 text-center text-[10px] bg-[#1A1209] text-[#B8975A]">Free shipping on orders above Rs 5,000</div>
+         <div className="py-1.5 px-3 sm:px-4 text-center text-[10px] bg-[#1A1209] text-[#B8975A]">Free shipping on orders above Rs 5,000</div>
 
-         {/* Fake nav */}
-         <div className="bg-[#F5F0E8] px-4 py-2.5 flex items-center justify-between border-b border-[#B8975A]/10">
+         {/* Fake nav — chhoti screen pe nav links hide */}
+         <div className="bg-[#F5F0E8] px-4 py-2.5 flex items-center justify-between gap-3 border-b border-[#B8975A]/10">
             <div className="w-16 h-2.5 bg-[#B8975A]/30 rounded" />
-            <div className="flex gap-3">
+            <div className="hidden sm:flex gap-3">
                {[1, 2, 3, 4].map((i) => (
                   <div key={i} className="w-10 h-1.5 bg-[#5E5F60]/20 rounded" />
                ))}
@@ -38,7 +38,7 @@ function SalesBannerPreview({ config }: { config: SalesBannerConfig }) {
 
          {/* Sales banner */}
          <div
-            className="px-8 py-10 flex flex-col items-center justify-center text-center gap-3 transition-all duration-300 min-h-[120px]"
+            className="px-4 sm:px-8 py-8 sm:py-10 flex flex-col items-center justify-center text-center gap-3 transition-all duration-300 min-h-[120px]"
             style={{
                backgroundColor: config.enabled ? config.bgColor : "#2C2C2C",
                opacity: config.enabled ? 1 : 0.4,
@@ -46,16 +46,16 @@ function SalesBannerPreview({ config }: { config: SalesBannerConfig }) {
          >
             {config.enabled ? (
                <>
-                  <p className="text-[18px] font-serif font-semibold tracking-[0.03em] leading-tight" style={{ color: config.textColor }}>
+                  <p className="text-[16px] sm:text-[18px] font-serif font-semibold tracking-[0.03em] leading-tight wrap-break-word max-w-full" style={{ color: config.textColor }}>
                      {config.title || "Your Sale Title Here"}
                   </p>
                   {config.subtitle && (
-                     <p className="text-[12px] tracking-wide" style={{ color: config.textColor, opacity: 0.8 }}>
+                     <p className="text-[11px] sm:text-[12px] tracking-wide wrap-break-word max-w-full" style={{ color: config.textColor, opacity: 0.8 }}>
                         {config.subtitle}
                      </p>
                   )}
                   {config.btnLabel && (
-                     <div className="mt-1 px-5 py-2 text-[11px] font-medium rounded-lg tracking-[0.04em]" style={{ backgroundColor: config.btnBgColor, color: config.btnTextColor }}>
+                     <div className="mt-1 px-5 py-2 text-[11px] font-medium rounded-lg tracking-[0.04em] max-w-full wrap-break-word" style={{ backgroundColor: config.btnBgColor, color: config.btnTextColor }}>
                         {config.btnLabel}
                      </div>
                   )}
@@ -124,14 +124,14 @@ export default function ChangeSalesBanner({ handleSaveSalesBanner, handleUpdateS
 
    return (
       <SectionCard title="Sales Banner" description="Full-width promotional banner shown below the navigation">
-         <div className="flex flex-col gap-6">
+         <div className="flex flex-col gap-5 sm:gap-6">
             {/* Enable / Disable */}
-            <div className="flex items-center justify-between p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
-               <div>
+            <div className="flex items-center justify-between gap-4 p-3 sm:p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
+               <div className="min-w-0">
                   <p className="text-[13px] font-medium text-headingColor">Enable Sales Banner</p>
                   <p className="text-[11px] text-[#5E5F60] mt-0.5">Show or hide the promotional banner sitewide</p>
                </div>
-               <div className="flex items-center gap-3">
+               <div className="flex items-center gap-3 shrink-0">
                   <span className={`text-[11px] font-medium ${banner.enabled ? "text-green-500" : "text-[#5E5F60]"}`}>{banner.enabled ? "Active" : "Hidden"}</span>
                   <Toggle active={banner.enabled} onChange={() => update("enabled", !banner.enabled)} />
                </div>
@@ -170,18 +170,18 @@ export default function ChangeSalesBanner({ handleSaveSalesBanner, handleUpdateS
             </div>
 
             {/* Colors */}
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                <ColorPicker label="Background Color" value={banner.bgColor} onChange={(v) => update("bgColor", v)} presets={BG_PRESETS} />
                <ColorPicker label="Text Color" value={banner.textColor} onChange={(v) => update("textColor", v)} presets={TEXT_PRESETS} />
             </div>
 
             {/* CTA Button */}
-            <div className="bg-[#F5F0E8] rounded-xl p-4 flex flex-col gap-4 border border-[#B8975A]/10">
+            <div className="bg-[#F5F0E8] rounded-xl p-3 sm:p-4 flex flex-col gap-4 border border-[#B8975A]/10">
                <p className="text-[11px] tracking-[0.08em] uppercase text-[#5E5F60]">CTA Button</p>
 
-               <div className="grid grid-cols-2 gap-4">
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Button label */}
-                  <div>
+                  <div className="min-w-0">
                      <Label>Button Label</Label>
                      <input
                         type="text"
@@ -193,7 +193,7 @@ export default function ChangeSalesBanner({ handleSaveSalesBanner, handleUpdateS
                      />
                   </div>
                   {/* Button URL */}
-                  <div>
+                  <div className="min-w-0">
                      <Label>Button URL</Label>
                      <input
                         type="text"
@@ -205,7 +205,7 @@ export default function ChangeSalesBanner({ handleSaveSalesBanner, handleUpdateS
                   </div>
                </div>
 
-               <div className="grid grid-cols-2 gap-5">
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                   <ColorPicker label="Button Background" value={banner.btnBgColor} onChange={(v) => update("btnBgColor", v)} presets={[...BG_PRESETS]} />
                   <ColorPicker label="Button Text Color" value={banner.btnTextColor} onChange={(v) => update("btnTextColor", v)} presets={TEXT_PRESETS} />
                </div>

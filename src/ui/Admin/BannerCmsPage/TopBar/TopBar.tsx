@@ -54,14 +54,14 @@ export default function ChangeTopBar({ handleSaveTopBar, handleUpdateTopBar, top
       <>
          {/* ── Top Bar Section ── */}
          <SectionCard title="Top Bar" description="Announcement bar shown at the very top of the website">
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5 sm:gap-6">
                {/* Enable / Disable */}
-               <div className="flex items-center justify-between p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
-                  <div>
+               <div className="flex items-center justify-between gap-4 p-3 sm:p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
+                  <div className="min-w-0">
                      <p className="text-[13px] font-medium text-headingColor">Enable Top Bar</p>
                      <p className="text-[11px] text-[#5E5F60] mt-0.5">Show or hide the announcement bar sitewide</p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 shrink-0">
                      <span className={`text-[11px] font-medium ${topBar.enabled ? "text-green-500" : "text-[#5E5F60]"}`}>{topBar.enabled ? "Active" : "Hidden"}</span>
                      <Toggle active={topBar.enabled} onChange={() => updateTopBar("enabled", !topBar.enabled)} />
                   </div>
@@ -84,7 +84,7 @@ export default function ChangeTopBar({ handleSaveTopBar, handleUpdateTopBar, top
                </div>
 
                {/* Colors */}
-               <div className="grid grid-cols-2 gap-5">
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                   <ColorPicker label="Background Color" value={topBar.bgColor} onChange={(v) => updateTopBar("bgColor", v)} presets={BG_PRESETS} />
                   <ColorPicker label="Text Color" value={topBar.textColor} onChange={(v) => updateTopBar("textColor", v)} presets={TEXT_PRESETS} />
                </div>

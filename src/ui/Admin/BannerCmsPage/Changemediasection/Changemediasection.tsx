@@ -5,7 +5,7 @@ import { Label, SaveBar, SectionCard, Toggle } from "@/ui/UI";
 import { useEffect, useRef, useState } from "react";
 
 // ── Upload Box (Image) ────────────────────────────────────────────────────────
-function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { label: string; hint: string; previewUrl: string; onChange: (file: File | null, previewUrl: string) => void; aspectClass: string }) {
+function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass, className = "" }: { label: string; hint: string; previewUrl: string; onChange: (file: File | null, previewUrl: string) => void; aspectClass: string; className?: string }) {
    const fileRef = useRef<HTMLInputElement>(null);
    const [dragging, setDragging] = useState(false);
 
@@ -22,8 +22,8 @@ function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { la
    };
 
    return (
-      <div className="flex flex-col gap-2">
-         <div className="flex items-center justify-between">
+      <div className={`flex flex-col gap-2 min-w-0 ${className}`}>
+         <div className="flex flex-wrap items-center justify-between gap-x-3">
             <Label>{label}</Label>
             <p className="text-[10px] text-[#5E5F60]/70 mb-1.5">{hint}</p>
          </div>
@@ -51,11 +51,13 @@ function ImageUploadBox({ label, hint, previewUrl, onChange, aspectClass }: { la
                      <p className="text-[11px] text-white font-medium">Replace Image</p>
                   </div>
                   <button
+                     type="button"
+                     aria-label="Remove image"
                      onClick={(e) => {
                         e.stopPropagation();
                         handleRemove();
                      }}
-                     className="absolute top-2 right-2 w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center shadow hover:bg-red-600 transition-colors"
+                     className="absolute top-2 right-2 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-red-500 text-white flex items-center justify-center shadow hover:bg-red-600 transition-colors"
                   >
                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                         <path d="M1 1l8 8M9 1L1 9" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
@@ -131,9 +133,10 @@ function VideoUploadBox({ previewUrl, onChange }: { previewUrl: string; onChange
             {previewUrl ? (
                <>
                   <video src={previewUrl} className="w-full h-full object-cover" muted autoPlay loop playsInline />
-                  {/* Replace + Remove */}
-                  <div className="absolute inset-0 bg-black/0 hover:bg-black/50 transition-all duration-200 flex items-center justify-center gap-3 opacity-0 hover:opacity-100">
+                  {/* Replace + Remove — hover devices pe hover se, touch devices pe hamesha visible */}
+                  <div className="absolute inset-0 bg-black/0 hover:bg-black/50 transition-all duration-200 flex items-center justify-center gap-2 sm:gap-3 opacity-0 hover:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:bg-black/30">
                      <button
+                        type="button"
                         onClick={(e) => {
                            e.stopPropagation();
                            fileRef.current?.click();
@@ -147,6 +150,7 @@ function VideoUploadBox({ previewUrl, onChange }: { previewUrl: string; onChange
                         Replace
                      </button>
                      <button
+                        type="button"
                         onClick={(e) => {
                            e.stopPropagation();
                            handleRemove();
@@ -160,7 +164,7 @@ function VideoUploadBox({ previewUrl, onChange }: { previewUrl: string; onChange
                      </button>
                   </div>
                   {/* Playing badge */}
-                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5 px-2 py-1 bg-black/50 backdrop-blur-sm rounded-md">
+                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5 px-2 py-1 bg-black/50 backdrop-blur-sm rounded-md pointer-events-none">
                      <div className="flex gap-0.5 items-end h-3">
                         {[1, 2, 3].map((i) => (
                            <div key={i} className="w-1 bg-[#B8975A] rounded-sm animate-pulse" style={{ height: `${[8, 12, 6][i - 1]}px`, animationDelay: `${i * 0.15}s` }} />
@@ -170,14 +174,14 @@ function VideoUploadBox({ previewUrl, onChange }: { previewUrl: string; onChange
                   </div>
                </>
             ) : (
-               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3">
                   <div className="w-12 h-12 rounded-full bg-[#B8975A]/10 flex items-center justify-center">
                      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" className="text-[#B8975A]">
                         <path d="M8 5l10 6-10 6V5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
                         <circle cx="11" cy="11" r="9" stroke="currentColor" strokeWidth="1.2" />
                      </svg>
                   </div>
-                  <p className="text-[12px] font-medium text-headingColor">Click or drag to upload video</p>
+                  <p className="text-[12px] font-medium text-headingColor text-center">Click or drag to upload video</p>
                   <p className="text-[10px] text-[#5E5F60]">MP4, WEBM supported</p>
                </div>
             )}
@@ -205,7 +209,7 @@ function MediaPreview({ enabled, mode, desktopPreview, mobilePreview, videoPrevi
 
    return (
       <div className="flex flex-col gap-2">
-         <div className="flex items-center justify-between">
+         <div className="flex flex-wrap items-center justify-between gap-2">
             <Label>Live Preview</Label>
             {showMobileToggle && (
                <div className="flex items-center bg-[#F5F0E8] border border-[#B8975A]/20 rounded-lg overflow-hidden">
@@ -213,7 +217,7 @@ function MediaPreview({ enabled, mode, desktopPreview, mobilePreview, videoPrevi
                      <button
                         key={m}
                         onClick={() => setViewMode(m)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] transition-colors
+                        className={`flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-[11px] transition-colors
                            ${viewMode === m ? "bg-primaryBG text-[#B8975A]" : "text-[#5E5F60] hover:text-headingColor"}`}
                      >
                         {m === "desktop" ? (
@@ -238,12 +242,12 @@ function MediaPreview({ enabled, mode, desktopPreview, mobilePreview, videoPrevi
          <div className={`rounded-xl overflow-hidden border border-[#B8975A]/10 transition-all duration-300 ${mode === "image" && viewMode === "mobile" ? "max-w-[220px] mx-auto" : "w-full"}`}>
             {/* Chrome */}
             <div className="bg-[#2A2A2A] px-3 py-2 flex items-center gap-2">
-               <div className="flex gap-1.5">
+               <div className="flex gap-1.5 shrink-0">
                   <div className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
                   <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/70" />
                   <div className="w-2.5 h-2.5 rounded-full bg-green-500/70" />
                </div>
-               <div className="flex-1 mx-2 bg-[#3A3A3A] rounded px-3 py-1 text-[10px] text-[#888]">pinacleluxe.com</div>
+               <div className="flex-1 min-w-0 truncate mx-2 bg-[#3A3A3A] rounded px-3 py-1 text-[10px] text-[#888]">pinacleluxe.com</div>
             </div>
 
             {/* Media area */}
@@ -327,14 +331,14 @@ export default function ChangeMediaSection({ initialMedia, handleSaveMedia, hand
 
    return (
       <SectionCard title="Image / Video Section" description="Full-width media section — switch between image or video mode">
-         <div className="flex flex-col gap-6">
+         <div className="flex flex-col gap-5 sm:gap-6">
             {/* Enable / Disable */}
-            <div className="flex items-center justify-between p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
-               <div>
+            <div className="flex items-center justify-between gap-4 p-3 sm:p-4 bg-[#F5F0E8] rounded-xl border border-[#B8975A]/10">
+               <div className="min-w-0">
                   <p className="text-[13px] font-medium text-headingColor">Enable Media Section</p>
                   <p className="text-[11px] text-[#5E5F60] mt-0.5">Show or hide this section on homepage</p>
                </div>
-               <div className="flex items-center gap-3">
+               <div className="flex items-center gap-3 shrink-0">
                   <span className={`text-[11px] font-medium ${media.enabled ? "text-green-500" : "text-[#5E5F60]"}`}>{media.enabled ? "Active" : "Hidden"}</span>
                   <Toggle
                      active={media.enabled}
@@ -349,7 +353,7 @@ export default function ChangeMediaSection({ initialMedia, handleSaveMedia, hand
             {/* Mode switcher */}
             <div>
                <Label>Media Type</Label>
-               <div className="grid grid-cols-2 gap-3">
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(["image", "video"] as MediaMode[]).map((mode) => (
                      <button
                         key={mode}
@@ -357,7 +361,7 @@ export default function ChangeMediaSection({ initialMedia, handleSaveMedia, hand
                            setMedia((prev) => ({ ...prev, mode }));
                            setSaved(false);
                         }}
-                        className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 transition-all duration-150 text-left
+                        className={`flex items-center gap-3 px-3 sm:px-4 py-3.5 rounded-xl border-2 transition-all duration-150 text-left
                            ${media.mode === mode ? "border-[#B8975A] bg-primaryBG" : "border-[#B8975A]/15 bg-[#F5F0E8] hover:border-[#B8975A]/40"}`}
                      >
                         <div
@@ -377,7 +381,7 @@ export default function ChangeMediaSection({ initialMedia, handleSaveMedia, hand
                               </svg>
                            )}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                            <p className={`text-[13px] font-medium ${media.mode === mode ? "text-[#B8975A]" : "text-headingColor"}`}>{mode === "image" ? "Image" : "Video"}</p>
                            <p className="text-[10px] text-[#5E5F60] mt-0.5">{mode === "image" ? "Desktop + Mobile images" : "One video for all devices"}</p>
                         </div>
@@ -395,7 +399,7 @@ export default function ChangeMediaSection({ initialMedia, handleSaveMedia, hand
 
             {/* Image mode */}
             {media.mode === "image" && (
-               <div className="grid grid-cols-2 gap-5">
+               <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] items-start gap-5">
                   <ImageUploadBox
                      label="Desktop Image"
                      hint="Recommended: 1920×800px"
@@ -415,6 +419,7 @@ export default function ChangeMediaSection({ initialMedia, handleSaveMedia, hand
                         setSaved(false);
                      }}
                      aspectClass="aspect-[3/4]"
+                     className="w-full max-w-xs sm:max-w-sm mx-auto lg:max-w-none"
                   />
                </div>
             )}

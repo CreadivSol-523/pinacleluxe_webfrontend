@@ -61,6 +61,12 @@ interface TableProps<T> {
    loadingLength?: number;
    CustomSearchField?: ReactNode;
    tableIDs?: React.Dispatch<React.SetStateAction<string[]>>;
+   /**
+    * Optional: agar di gayi to lg se chhoti screens pe table ki jagah cards dikhte hain.
+    * Sirf card ka content do — checkbox aur action icons Table khud lagata hai.
+    * Na do to table har screen pe (horizontal scroll ke sath) dikhega — purane pages pe koi change nahi.
+    */
+   mobileCardContent?: (item: T) => ReactNode;
 }
 
 const shimmerLight = {
@@ -96,7 +102,7 @@ const Table = <T extends Record<string, any>>({
    trStyle,
    tbodyStyle,
    isSelect,
-   currentPage = 1, // Add currentPage prop
+   currentPage = 1,
    setCurrentPage,
    pageLimit = 10,
    dataLength = 10,
@@ -108,6 +114,7 @@ const Table = <T extends Record<string, any>>({
    numberOfPages,
    loadingLength = 4,
    tableIDs,
+   mobileCardContent,
 }: TableProps<T>) => {
    const skeletonStyle = {
       height: "20px",
@@ -138,21 +145,56 @@ const Table = <T extends Record<string, any>>({
       return text;
    };
 
-   const totalPages = Math.ceil(numberOfPages || 0 / rowsPerPage) || Math.ceil(dataLength / rowsPerPage);
+   // numberOfPages (agar diya ho) seedha total pages hai, warna dataLength se calculate hota hai
+   const totalPages = Math.max(1, numberOfPages ? Math.ceil(numberOfPages) : Math.ceil(dataLength / rowsPerPage));
 
    const handlePageChange = (pageNumber: number) => {
       setCurrentPage(pageNumber);
    };
 
    const currentData = filteredData;
+
+   const getRowId = (item: T): string => (selectKey ? item[selectKey] : item?._id);
+
+   const allSelected = currentData?.length > 0 && currentData.every((item) => tableIds.includes(getRowId(item)));
+
    const handleViewClick = (id: string) => {
       if (href) {
          router.push(`${href}/${id}`);
       }
    };
 
+   // ── Row action handlers (table + cards dono share karte hain) ──
+   const handleView = (item: T) => {
+      if (onViewClick) {
+         onViewClick(item);
+      } else {
+         handleViewClick(item[keyField]);
+      }
+      setSelectedRowData(item);
+   };
+
+   const handleEdit = (item: T) => {
+      if (onEditClick) {
+         onEditClick(item);
+      }
+      setSelectedRowData(item);
+   };
+
+   const handleDelete = (item: T) => {
+      setId(item[keyField]);
+      deleteFunctions(item);
+   };
+
+   const handleRowClick = (item: T) => {
+      if (onRowClick) {
+         onRowClick(item);
+      }
+      setId(item[keyField]);
+   };
+
    const getAllIds = () => {
-      const IdsArr = filteredData.map((item) => (selectKey ? item[selectKey] : item?._id));
+      const IdsArr = filteredData.map((item) => getRowId(item));
 
       setTableIds((prevIds) => {
          const allExist = IdsArr.every((id) => prevIds.includes(id));
@@ -235,12 +277,16 @@ const Table = <T extends Record<string, any>>({
       setFilteredData(result);
    }, [data, filterObject]);
 
+   const hasCards = !!mobileCardContent;
+   const showActions = actions && (eye || edit || trash);
+
    return (
-      <div className={`overflow-x-auto  ${tableName ? "py-0" : "py-0"} pb-3 rounded-sm flex  flex-col  bg-transparent dark:bg-cardBG`} style={{ maxWidth: "100%" }}>
-         <div className="flex px-5 justify-between py-3.5 border-b! border-[#B8975A]/10!">
-            {tableName && <p className="tracking-[0.12em] text-headingColor font-medium uppercase">{tableName}</p>}
-            <div className="flex gap-2 items-center">
-               {Object.values(filterObject)?.length != 0 && <RefreshCcw onClick={() => setFilterObject({})} className="ml-10 cursor-pointer active:rotate-90 transition-all duration-300" />}
+      <div className="overflow-x-auto pb-3 rounded-sm flex flex-col bg-transparent dark:bg-cardBG w-full" style={{ maxWidth: "100%" }}>
+         {/* ── Header ── */}
+         <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b! border-[#B8975A]/10!">
+            {tableName && <p className="tracking-[0.12em] text-headingColor font-medium uppercase text-[13px] sm:text-base">{tableName}</p>}
+            <div className="flex flex-wrap gap-2 items-center">
+               {Object.values(filterObject)?.length != 0 && <RefreshCcw onClick={() => setFilterObject({})} className="sm:ml-10 cursor-pointer active:rotate-90 transition-all duration-300" />}
 
                <div className="h-full flex gap-2">
                   {getFilterObjects?.map(
@@ -268,14 +314,10 @@ const Table = <T extends Record<string, any>>({
                            <DropdownMenu onOpenChange={(e) => setIsOpenDropDown(e)} key={item?.mapKey || item?.key}>
                               <DropdownMenuTrigger asChild>
                                  <Button variant="outline" size="lg" className="ml-auto  border border-textColorLight dark:border-textColorDark">
-                                    {/* {(filterObject as string)[item.key] === "" || (filterObject as string)[item.key] === undefined ? item.displayName : (filterObject as string)[item.key]} */}
                                     {isOpenDropdown ? <ChevronDown /> : <ChevronUp />}
                                  </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                 {/* <DropdownMenuItem key={item.key} onClick={() => HandleFilterChange(item?.key, "")}>
-                                    {(item?.displayName && item?.displayName) || ""}
-                                 </DropdownMenuItem> */}
                                  {item?.select?.map((subItem: string | number) => (
                                     <DropdownMenuItem key={subItem} onClick={() => HandleFilterChange(item?.key, subItem)}>
                                        {subItem}
@@ -286,15 +328,80 @@ const Table = <T extends Record<string, any>>({
                         ),
                   )}
                </div>
-               <div className=" flex gap-2 items-center">{isBtn && <UIButton name={BtnName || "Add Name"} onClick={BtnClick} />}</div>
+               <div className="flex gap-2 items-center">{isBtn && <UIButton name={BtnName || "Add Name"} onClick={BtnClick} />}</div>
             </div>
          </div>
 
-         <div className="max-h-[calc(100vh)] overflow-auto  ">
-            <div className={"w-full overflow-y-auto overflow-x-auto max-h-[50vh]"}>
+         <div className="w-full">
+            {/* ═════════ Card view (< lg) — sirf jab mobileCardContent diya ho ═════════ */}
+            {hasCards && (
+               <div className="lg:hidden px-3 sm:px-4 pt-3 flex flex-col gap-3">
+                  {/* Select all */}
+                  {isSelect && !isLoading && currentData?.length > 0 && (
+                     <label className="flex items-center gap-2 text-[12px] text-[#5E5F60] px-1 cursor-pointer select-none w-fit">
+                        <input type="checkbox" className="accent-primary w-4 h-4" checked={allSelected} onChange={() => getAllIds()} />
+                        Select all
+                        {tableIds.length > 0 && <span className="text-headingColor">({tableIds.length} selected)</span>}
+                     </label>
+                  )}
+
+                  {isLoading ? (
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {Array.from({ length: Math.min(loadingLength, 4) }).map((_, index) => (
+                           <div key={index} className="rounded-xl border border-[#B8975A]/15 p-3 flex gap-3">
+                              <div style={{ ...skeletonStyle, width: 64, height: 64, flexShrink: 0 }} />
+                              <div className="flex-1 flex flex-col gap-2 justify-center">
+                                 <div style={{ ...skeletonStyle, height: "14px" }} />
+                                 <div style={{ ...skeletonStyle, height: "14px", width: "60%" }} />
+                                 <div style={{ ...skeletonStyle, height: "14px", width: "40%" }} />
+                              </div>
+                           </div>
+                        ))}
+                     </div>
+                  ) : currentData?.length > 0 ? (
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {currentData.map((item, index) => (
+                           <div key={keyField ? item[keyField] : index} className="rounded-xl border border-[#B8975A]/15 bg-transparent p-3 flex flex-col min-w-0">
+                              <div className="flex gap-3 min-w-0">
+                                 {isSelect && <input type="checkbox" className="accent-primary w-4 h-4 mt-1 shrink-0" checked={tableIds.includes(getRowId(item))} onChange={() => getSingleIds(getRowId(item))} aria-label="Select row" />}
+                                 <div className={`flex-1 min-w-0 ${onRowClick ? "cursor-pointer" : ""}`} onClick={() => handleRowClick(item)}>
+                                    {mobileCardContent!(item)}
+                                 </div>
+                              </div>
+
+                              {showActions && (
+                                 <div className="flex items-center justify-end gap-1 pt-2 mt-3 border-t border-[#B8975A]/10">
+                                    {eye && (
+                                       <button type="button" aria-label="View" onClick={() => handleView(item)} className="p-2 rounded-lg hover:bg-black/5 active:bg-black/10 transition-colors cursor-pointer">
+                                          <Eye className="w-5 h-5 text-textBlack" />
+                                       </button>
+                                    )}
+                                    {edit && (
+                                       <button type="button" aria-label="Edit" onClick={() => handleEdit(item)} className="p-2 rounded-lg hover:bg-black/5 active:bg-black/10 transition-colors cursor-pointer">
+                                          <Edit className="w-5 h-5 text-textBlack" />
+                                       </button>
+                                    )}
+                                    {trash && (
+                                       <button type="button" aria-label="Delete" onClick={() => handleDelete(item)} className="p-2 rounded-lg hover:bg-red-50 active:bg-red-100 transition-colors cursor-pointer">
+                                          <Trash className="w-5 h-5 text-textBlack" />
+                                       </button>
+                                    )}
+                                 </div>
+                              )}
+                           </div>
+                        ))}
+                     </div>
+                  ) : (
+                     <p className="py-8 text-sm font-normal text-center text-gray-500">No Data Found</p>
+                  )}
+               </div>
+            )}
+
+            {/* ═════════ Table view ═════════ */}
+            <div className={`${hasCards ? "hidden lg:block" : "block"} w-full overflow-auto max-h-[60vh]`}>
                <table
                   cellPadding="10"
-                  className={tableWidth ? tableWidth : "md:w-full sm:w-200 w-200"}
+                  className={tableWidth ? tableWidth : "w-full min-w-200"}
                   style={{
                      ...tableStyle,
                      borderCollapse: "separate",
@@ -304,16 +411,16 @@ const Table = <T extends Record<string, any>>({
                   <thead className=" dark:bg-cardBG sticky top-0 border-t! border-[#B8975A]/8! bg-staticSecondaryBG" style={{ ...theadStyle, zIndex: 10 }}>
                      <tr style={{ ...trStyle }} className="text-start text-[#5E5F60] text-xs border-t! border-gray-200!">
                         {!isLoading && isSelect && (
-                           <div className={`pb-3 font-medium pt-4 max-h-50 h-15 flex items-center justify-center pl-[2.2rem] pr-8`} style={{ width: 20 }}>
-                              <input type="checkbox" className="accent-primary" checked={currentData?.length === tableIds?.length && currentData?.length !== 0} onChange={() => getAllIds()} />
-                           </div>
+                           <th className="w-10 pl-5 pr-2 py-3 text-start font-medium">
+                              <input type="checkbox" className="accent-primary" checked={allSelected} onChange={() => getAllIds()} aria-label="Select all rows" />
+                           </th>
                         )}
                         {columns.map((column) => (
-                           <th key={column?.mapKey || column?.key} className={`py-3 uppercase text-[10px] text-[#5E5F60]! text-start px-5 font-medium!  tracking-widest ${column.className || ""}`}>
+                           <th key={column?.mapKey || column?.key} className={`py-3 uppercase text-[10px] text-[#5E5F60]! text-start px-5 font-medium! tracking-widest whitespace-nowrap ${column.className || ""}`}>
                               {column.header}
                            </th>
                         ))}
-                        {actions && <th className={`py-6 font-medium dark:text-textColorDark text-textColorLight`}>Action</th>}
+                        {actions && <th className="py-3 px-5 uppercase text-[10px] text-[#5E5F60]! text-center font-medium! tracking-widest whitespace-nowrap">Action</th>}
                      </tr>
                   </thead>
                   <tbody className="bg-transparent dark:bg-cardBG" style={{ ...tbodyStyle }}>
@@ -340,93 +447,78 @@ const Table = <T extends Record<string, any>>({
                         ))
                      ) : currentData?.length > 0 ? (
                         currentData.map((item, index) => (
-                           <tr
-                              key={keyField ? item[keyField] : index}
-                              className={`border-b! border-[#B8975A]/8! h-auto ${onRowClick && "hover:bg-[#F5F0E8]! hover:cursor-pointer"}`}
-                              style={{ ...trStyle }}
-                              onClick={() => {
-                                 if (onRowClick) {
-                                    onRowClick(item);
-                                    setId(item[keyField]);
-                                 } else {
-                                    setId(item[keyField]);
-                                 }
-                              }}
-                           >
+                           <tr key={keyField ? item[keyField] : index} className={`border-b! border-[#B8975A]/8! h-auto ${onRowClick && "hover:bg-[#F5F0E8]! hover:cursor-pointer"}`} style={{ ...trStyle }} onClick={() => handleRowClick(item)}>
                               {isSelect && (
-                                 <td key={keyField ? item[keyField] : index} className="py-4  font-normal text-[12px] text-textBlack text-start  border-t w-10 border-[#B8975A]/8! pl-[1.8rem] ">
-                                    <input type="checkbox" className="accent-primary" checked={tableIds?.includes(selectKey ? item[selectKey] : item?._id)} onChange={() => getSingleIds(selectKey ? item[selectKey] : item?._id)} />
+                                 <td className="py-4 font-normal text-[12px] text-textBlack text-start border-t w-10 border-[#B8975A]/8! pl-5 pr-2" onClick={(e) => e.stopPropagation()}>
+                                    <input type="checkbox" className="accent-primary" checked={tableIds?.includes(getRowId(item))} onChange={() => getSingleIds(getRowId(item))} aria-label="Select row" />
                                  </td>
                               )}
 
-                              {columns.map((column, i) => {
+                              {columns.map((column) => {
                                  if (column.key === statusField && statusField) {
                                     const status = item[statusField];
                                     return (
-                                       <td key={column?.mapKey || column?.key} className="py-4  text-[12px]! font-medium text-textBlack text-start px-5 border-t w-60  border-[#B8975A]/8! ">
-                                          <span className={`inline-block  rounded-sm text-sm!`}>{truncateText(status, maxTextLength)}</span>
+                                       <td key={column?.mapKey || column?.key} className="py-4 text-[12px]! font-medium text-textBlack text-start px-5 border-t border-[#B8975A]/8!">
+                                          <span className={`inline-block rounded-sm text-sm!`}>{truncateText(status, maxTextLength)}</span>
                                        </td>
                                     );
                                  }
 
                                  if (column.render) {
                                     return (
-                                       <td key={column?.mapKey || column?.key} className={`py-4  font-medium text-[12px]! text-textBlack text-start px-5 w-60  border-t border-[#B8975A]/8!  ${column.className || ""}`}>
+                                       <td key={column?.mapKey || column?.key} className={`py-4 font-medium text-[12px]! text-textBlack text-start px-5 border-t border-[#B8975A]/8! ${column.className || ""}`}>
                                           {column.render(item[column.key], item)}
                                        </td>
                                     );
                                  }
 
                                  return (
-                                    <td key={column?.mapKey || column?.key} className={`py-4 text-[12px]! font-medium  text-textBlack text-start px-5  border-t  border-[#B8975A]/8!  w-60 ${column.className || ""} ${isSelect === true ? i === 0 && "w-4" : i === 0 && "w-60"}`}>
+                                    <td key={column?.mapKey || column?.key} className={`py-4 text-[12px]! font-medium text-textBlack text-start px-5 border-t border-[#B8975A]/8! ${column.className || ""}`}>
                                        {truncateText(item[column.key], maxTextLength)}
                                     </td>
                                  );
                               })}
                               {actions && (
-                                 <td className="py-4 text-sm! font-normal text-right border-t  border-headingLight w-60">
-                                    <div className="flex gap-4 items-center justify-center">
+                                 <td className="py-4 px-4 text-sm! font-normal text-right border-t border-[#B8975A]/8! whitespace-nowrap">
+                                    <div className="flex gap-1 items-center justify-center">
                                        {eye && (
-                                          <div
+                                          <button
+                                             type="button"
+                                             aria-label="View"
                                              onClick={(e) => {
                                                 e.stopPropagation();
-                                                if (onViewClick) {
-                                                   onViewClick(item);
-                                                } else {
-                                                   handleViewClick(item[keyField]);
-                                                }
-                                                setSelectedRowData(item);
+                                                handleView(item);
                                              }}
-                                             style={{ cursor: "pointer" }}
+                                             className="p-1.5 rounded-md hover:bg-black/5 transition-colors cursor-pointer"
                                           >
-                                             <Eye className="w-5 h-5 text-textBlack hover:text-textblack dark:text-textblack" />
-                                          </div>
+                                             <Eye className="w-5 h-5 text-textBlack" />
+                                          </button>
                                        )}
                                        {edit && (
-                                          <div
+                                          <button
+                                             type="button"
+                                             aria-label="Edit"
                                              onClick={(e) => {
                                                 e.stopPropagation();
-                                                if (onEditClick) {
-                                                   onEditClick(item);
-                                                }
-                                                setSelectedRowData(item);
+                                                handleEdit(item);
                                              }}
-                                             style={{ cursor: "pointer" }}
+                                             className="p-1.5 rounded-md hover:bg-black/5 transition-colors cursor-pointer"
                                           >
-                                             <Edit className="w-5 h-5 text-textblack hover:text-textblack dark:text-textblack" />
-                                          </div>
+                                             <Edit className="w-5 h-5 text-textBlack" />
+                                          </button>
                                        )}
                                        {trash && (
-                                          <div
+                                          <button
+                                             type="button"
+                                             aria-label="Delete"
                                              onClick={(e) => {
                                                 e.stopPropagation();
-                                                setId(item[keyField]);
-                                                deleteFunctions(item);
+                                                handleDelete(item);
                                              }}
-                                             style={{ cursor: "pointer" }}
+                                             className="p-1.5 rounded-md hover:bg-red-50 transition-colors cursor-pointer"
                                           >
-                                             <Trash className="w-5 h-5 text-textblack hover:text-textblack dark:text-textblack" />
-                                          </div>
+                                             <Trash className="w-5 h-5 text-textBlack" />
+                                          </button>
                                        )}
                                     </div>
                                  </td>
@@ -444,25 +536,26 @@ const Table = <T extends Record<string, any>>({
                </table>
             </div>
 
-            <div className="flex items-end justify-between max-sm:justify-center flex-row-reverse px-8 w-full ">
-               <div className={`mt-4 flex gap-2 items-end justify-end-safe`}>
-                  <div className={`flex gap-0 px-4  border border-headingLight/70 rounded-sm text-sm `}>
-                     <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1} className="py-2 pr-4  cursor-pointer text-textBlack">
+            {/* ── Pagination ── */}
+            <div className="flex flex-col-reverse sm:flex-row-reverse items-center sm:items-end justify-between gap-2 px-4 sm:px-8 w-full">
+               <div className="mt-4 flex gap-2 items-end justify-end max-w-full">
+                  <div className="flex items-center px-2 sm:px-4 border border-headingLight/70 rounded-sm text-[13px] sm:text-sm">
+                     <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage <= 1} className="py-2 pr-2 sm:pr-4 cursor-pointer text-textBlack disabled:opacity-40 disabled:cursor-not-allowed">
                         Previous
                      </button>
 
                      {generatePageNumbers().map((page) => (
-                        <button key={page} onClick={() => handlePageChange(page)} className={`w-8 border cursor-pointer ${currentPage === page ? "bg-[#1a40ff] border-[#1a40ff] text-white " : "border-headingLight/70"}`}>
+                        <button key={page} onClick={() => handlePageChange(page)} className={`w-7 sm:w-8 py-1.5 border cursor-pointer ${currentPage === page ? "bg-[#1a40ff] border-[#1a40ff] text-white " : "border-headingLight/70"}`}>
                            {page}
                         </button>
                      ))}
 
-                     <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage === totalPages} className="py-2 pl-4 cursor-pointer text-textBlack">
+                     <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage >= totalPages} className="py-2 pl-2 sm:pl-4 cursor-pointer text-textBlack disabled:opacity-40 disabled:cursor-not-allowed">
                         Next
                      </button>
                   </div>
                </div>
-               <div className="max-md:hidden text-textBlack!">
+               <div className="text-textBlack! text-[13px] sm:text-sm sm:mb-2">
                   <span>Total Page : {totalPages}</span>
                </div>
             </div>

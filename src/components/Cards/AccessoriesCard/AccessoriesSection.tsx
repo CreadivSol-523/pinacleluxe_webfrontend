@@ -8,7 +8,8 @@ const ACCESSORIES_PAGE_LIMIT = 12;
 
 const Label = ({ children }: { children: React.ReactNode }) => <p className="text-[11px] tracking-[0.08em] uppercase text-[#5E5F60] mb-1.5">{children}</p>;
 
-const selectCls = `w-full px-3.5 py-2.5 text-[13px] bg-[#F5F0E8] border border-[#B8975A]/20 focus:border-[#B8975A]/60 rounded-lg text-headingColor focus:outline-none transition-colors cursor-pointer`;
+// text-base on mobile (16px) => iOS Safari zoom nahi karega
+const selectCls = `w-full min-w-0 px-3.5 py-2.5 text-base sm:text-[13px] bg-[#F5F0E8] border border-[#B8975A]/20 focus:border-[#B8975A]/60 rounded-lg text-headingColor focus:outline-none transition-colors cursor-pointer`;
 
 interface AccessoriesSectionProps {
    selected: string[];
@@ -48,18 +49,19 @@ export default function AccessoriesSection({ selected, onToggle, categories = []
 
    return (
       <div className="flex flex-col gap-4">
-         <div className="flex items-center justify-between">
+         <div className="flex items-center justify-between gap-2">
             <Label>Select Accessories</Label>
-            <span className="text-[11px] text-[#B8975A]">{selected.length} selected</span>
+            <span className="text-[11px] text-[#B8975A] whitespace-nowrap">{selected.length} selected</span>
          </div>
 
-         <div className="grid grid-cols-2 gap-3">
+         {/* Mobile: stacked | sm+: side by side */}
+         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
                type="text"
                value={search}
                onChange={(e) => setSearch(e.target.value)}
                placeholder="Search products..."
-               className="w-full px-3.5 py-2.5 text-[13px] bg-[#F5F0E8] border border-[#B8975A]/20 rounded-lg text-headingColor placeholder:text-[#5E5F60]/60 focus:outline-none focus:border-[#B8975A]/60 transition-colors"
+               className="w-full min-w-0 px-3.5 py-2.5 text-base sm:text-[13px] bg-[#F5F0E8] border border-[#B8975A]/20 rounded-lg text-headingColor placeholder:text-[#5E5F60]/60 focus:outline-none focus:border-[#B8975A]/60 transition-colors"
             />
             <select
                value={category}
@@ -83,7 +85,8 @@ export default function AccessoriesSection({ selected, onToggle, categories = []
          ) : filtered.length === 0 ? (
             <p className="text-[12px] text-[#5E5F60] text-center py-8 border border-dashed border-[#B8975A]/20 rounded-xl">No products found</p>
          ) : (
-            <div className="grid grid-cols-3 gap-3">
+            // Mobile: 2 cols | sm+: 3 cols. items-start => cards stretch nahi hote
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 items-start">
                {filtered.map((p: any) => (
                   <AddAccessoryCard key={p._id} product={p} selected={selected.includes(p._id)} onToggle={() => onToggle(p._id)} />
                ))}
@@ -92,21 +95,21 @@ export default function AccessoriesSection({ selected, onToggle, categories = []
 
          {/* Pagination */}
          {(hasPrev || hasNext) && (
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center justify-between gap-2 pt-1">
                <button
                   type="button"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={!hasPrev || isLoading}
-                  className="px-4 py-2 text-[12px] text-[#5E5F60] border border-[#B8975A]/20 rounded-lg hover:text-headingColor hover:border-[#B8975A]/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-4 py-2.5 sm:py-2 text-[12px] text-[#5E5F60] border border-[#B8975A]/20 rounded-lg hover:text-headingColor hover:border-[#B8975A]/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                >
                   Prev
                </button>
-               <span className="text-[11px] text-[#5E5F60]">{`Page ${page} of ${totalPages}`}</span>
+               <span className="text-[11px] text-[#5E5F60] text-center">{`Page ${page} of ${totalPages}`}</span>
                <button
                   type="button"
                   onClick={() => setPage((p) => p + 1)}
                   disabled={!hasNext || isLoading}
-                  className="px-4 py-2 text-[12px] text-[#5E5F60] border border-[#B8975A]/20 rounded-lg hover:text-headingColor hover:border-[#B8975A]/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-4 py-2.5 sm:py-2 text-[12px] text-[#5E5F60] border border-[#B8975A]/20 rounded-lg hover:text-headingColor hover:border-[#B8975A]/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                >
                   Next
                </button>

@@ -57,7 +57,7 @@ const Checkout = () => {
             setStateVal("Pakistan");
             setPaymentThrough("payfast");
          } else {
-            const countryLabel = detectedLocation.countryName || detectedLocation.countryCode || "United States";
+            const countryLabel = detectedLocation.countryName || detectedLocation.countryCode;
             setStateVal(countryLabel);
             setPaymentThrough("stripe");
          }

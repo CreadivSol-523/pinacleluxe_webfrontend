@@ -41,13 +41,14 @@ const CollectionPage = () => {
 
    const products = data?.products ?? [];
 
+   console.log(countryCode, detectedLocation, "asdasd");
    // Sync detected country from Redux Payment query
    useEffect(() => {
       if (detectedLocation) {
          if (!detectedLocation.isPakistan) {
-            setCountryCode("GB");
+            setCountryCode(detectedLocation.countryCode);
          } else {
-            const countryCode = detectedLocation.countryCode || "GB";
+            const countryCode = detectedLocation.countryCode;
             setCountryCode(countryCode);
          }
       }

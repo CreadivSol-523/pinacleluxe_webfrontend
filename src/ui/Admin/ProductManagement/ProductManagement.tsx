@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
-import Products from "@/DummyData/Products.json";
 import ProductFilters from "@/components/ProductFilters/ProductFilters";
 import Table from "@/components/Table/Table";
 import { Product } from "@/Types/Collection/CollectionTypes";
@@ -20,95 +19,166 @@ type StockFilter = "all" | "in" | "low" | "out";
 // ── Stock badge ───────────────────────────────────────────────────────────────
 function StockBadge({ stock }: { stock?: number }) {
    const s = stock ?? 0;
-   if (s === 0) return <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-red-50 text-red-600">Out of Stock</span>;
-   if (s <= 5) return <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-600">Low — {s}</span>;
-   return <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700">In Stock — {s}</span>;
+   if (s === 0) return <span className="inline-block whitespace-nowrap text-[11px] font-medium px-2.5 py-1 rounded-full bg-red-50 text-red-600">Out of Stock</span>;
+   if (s <= 5) return <span className="inline-block whitespace-nowrap text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-600">Low — {s}</span>;
+   return <span className="inline-block whitespace-nowrap text-[11px] font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700">In Stock — {s}</span>;
 }
 
+// ── Helpers (table + mobile card dono yehi use karte hain) ───────────────────
 // Badge + stock filter dono ek hi source use karein
 const getStock = (p: Product): number => (p as unknown as { stock?: number })?.stock ?? p.variants?.[0]?.stock ?? 0;
 
-// ── Table columns ─────────────────────────────────────────────────────────────
+const getPrice = (item: Product): string | null => {
+   const raw = item.isVariable ? item?.variants?.[0]?.price?.[0]?.price : (item as any)?.pricing?.[0]?.price;
+   if (raw === undefined || raw === null || raw === "") return null;
+   return typeof raw === "number" ? raw.toLocaleString() : String(raw);
+};
+
+// Saare variants ke unique color codes
+const getColors = (item: Product): string[] => {
+   if (!item.isVariable) return [];
+   const seen = new Set<string>();
+   const out: string[] = [];
+   item.variants?.forEach((variant) =>
+      variant.colors?.forEach((c) => {
+         const code = c?.hex?.code;
+         if (code && !seen.has(code)) {
+            seen.add(code);
+            out.push(code);
+         }
+      }),
+   );
+   return out;
+};
+
+// Saare variants ke unique materials
+const getMaterials = (item: Product): string[] => {
+   if (!item.isVariable) return [];
+   return Array.from(new Set((item.variants ?? []).map((v) => v?.material).filter(Boolean) as string[]));
+};
+
+const MAX_COLORS = 5;
+
+function ColorDots({ item }: { item: Product }) {
+   const colors = getColors(item);
+   if (colors.length === 0) return <span className="text-[11px] text-[#5E5F60]">—</span>;
+   return (
+      <div className="flex items-center gap-1 flex-wrap">
+         {colors.slice(0, MAX_COLORS).map((code) => (
+            <div key={code} className="w-4 h-4 rounded-full border border-black/10 shrink-0" style={{ backgroundColor: code }} />
+         ))}
+         {colors.length > MAX_COLORS && <span className="text-[10px] text-[#5E5F60]">+{colors.length - MAX_COLORS}</span>}
+      </div>
+   );
+}
+
+function ProductThumb({ src, size }: { src?: string; size: number }) {
+   return (
+      <div className="rounded-lg overflow-hidden bg-staticSecondaryBG border border-[#B8975A]/15 shrink-0" style={{ width: size, height: size }}>
+         {src ? (
+            <Image src={src} alt="product" width={size} height={size} className="w-full h-full object-cover" />
+         ) : (
+            <div className="w-full h-full flex items-center justify-center">
+               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <rect x="1" y="1" width="12" height="12" rx="2" stroke="#B8975A" strokeWidth="1.2" strokeOpacity="0.4" />
+               </svg>
+            </div>
+         )}
+      </div>
+   );
+}
+
+// ── Table columns (desktop / large tablet) ───────────────────────────────────
 const columns = [
    {
       key: "_id",
       header: "ID",
-      render: (_id: string) => <p className="text-[13px] font-medium text-headingColor">{_id.slice(-4) || "—"}</p>,
+      className: "whitespace-nowrap",
+      render: (_id: string) => <p className="text-[13px] font-medium text-headingColor">{_id?.slice(-4) || "—"}</p>,
    },
    {
       key: "images",
       header: "Image",
-      render: (images: string[]) => (
-         <div className="w-10 h-10 rounded-lg overflow-hidden bg-staticSecondaryBG border border-[#B8975A]/15 shrink-0">
-            {images?.[0] ? (
-               <Image src={images[0]} alt="product" width={40} height={40} className="w-full h-full object-cover" />
-            ) : (
-               <div className="w-full h-full flex items-center justify-center">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                     <rect x="1" y="1" width="12" height="12" rx="2" stroke="#B8975A" strokeWidth="1.2" strokeOpacity="0.4" />
-                  </svg>
-               </div>
-            )}
-         </div>
-      ),
+      className: "w-20",
+      render: (images: string[]) => <ProductThumb src={images?.[0]} size={40} />,
    },
    {
       key: "name",
       header: "Product Name",
+      className: "min-w-40",
       render: (name: string) => <p className="text-[13px] font-medium text-headingColor">{name || "—"}</p>,
    },
    {
       key: "price",
       header: "Price",
-      render: (price: number, item: Product) => <p className="text-[13px] font-serif font-medium text-headingColor">Rs {item.isVariable ? item?.variants?.[0]?.price?.[0]?.price?.toLocaleString() : (item as any)?.pricing?.[0]?.price || "—"}</p>,
+      className: "whitespace-nowrap",
+      render: (_price: number, item: Product) => {
+         const price = getPrice(item);
+         return <p className="text-[13px] font-serif font-medium text-headingColor">{price ? `Rs ${price}` : "—"}</p>;
+      },
    },
-
    {
       key: "colors",
       header: "Colors",
-      render: (colors: { hex: string; image: string }[], item: Product) => (
-         <div className="flex items-center gap-1">
-            {item.isVariable
-               ? item?.variants?.flatMap((variant) =>
-                    variant.colors
-                       ?.filter((c) => c.hex)
-                       .slice(0, 5)
-                       .map((c) => <div key={c.hex.code} className="w-4 h-4 rounded-full border border-black/10 shrink-0" style={{ backgroundColor: c.hex.code }} />),
-                 )
-               : null}
-
-            {(item?.variants?.[0]?.colors?.length ?? 0) > 5 && <span className="text-[10px] text-[#5E5F60]">+{(item?.variants?.[0]?.colors?.length || 0) - 5}</span>}
-         </div>
-      ),
+      className: "min-w-24",
+      render: (_colors: unknown, item: Product) => <ColorDots item={item} />,
    },
    {
       key: "material",
       header: "Material",
-      render: (material: string[], item: Product) => (
-         <span className="text-[12px] text-[#5E5F60]">
-            {item?.isVariable ? (
-               item?.variants?.flatMap((item, i) => (
-                  <p className="text-[13px] font-serif text-headingColor" key={i}>
-                     {item?.material},
-                  </p>
-               ))
-            ) : (
-               <p className="text-[13px] font-serif text-headingColor">{"—"}</p>
-            )}
-         </span>
-      ),
+      className: "min-w-28",
+      render: (_material: unknown, item: Product) => {
+         const materials = getMaterials(item);
+         return <span className="text-[13px] font-serif text-headingColor">{materials.length ? materials.join(", ") : "—"}</span>;
+      },
    },
    {
       key: "badge",
       header: "Badge",
-      render: (badge: string) => (badge ? <span className="text-[10px] bg-primaryBG text-[#B8975A] px-2.5 py-1 rounded-full">{badge}</span> : <span className="text-[11px] text-[#5E5F60]">—</span>),
+      className: "min-w-28",
+      render: (badge: string) => (badge ? <span className="inline-block whitespace-nowrap text-[10px] bg-primaryBG text-[#B8975A] px-2.5 py-1 rounded-full">{badge}</span> : <span className="text-[11px] text-[#5E5F60]">—</span>),
    },
    {
       key: "stock",
       header: "Stock",
-      render: (stock: number, item: Product) => <StockBadge stock={getStock(item)} />,
+      className: "whitespace-nowrap",
+      render: (_stock: number, item: Product) => <StockBadge stock={getStock(item)} />,
    },
 ];
+
+// ── Mobile / small tablet card content ───────────────────────────────────────
+const renderMobileCard = (item: Product) => {
+   const extra = item as unknown as { images?: string[]; badge?: string };
+   const price = getPrice(item);
+   const materials = getMaterials(item);
+
+   return (
+      <div className="flex gap-3">
+         <ProductThumb src={extra.images?.[0]} size={64} />
+
+         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+            <div className="flex items-start justify-between gap-2">
+               <p className="text-[13px] font-medium text-headingColor leading-snug break-words">{item.name || "—"}</p>
+               <span className="text-[11px] text-[#5E5F60] shrink-0">#{item._id?.slice(-4) || "—"}</span>
+            </div>
+
+            <p className="text-[13px] font-serif font-medium text-headingColor">{price ? `Rs ${price}` : "—"}</p>
+
+            <div className="flex items-center gap-2 flex-wrap">
+               <StockBadge stock={getStock(item)} />
+               {extra.badge && <span className="inline-block whitespace-nowrap text-[10px] bg-primaryBG text-[#B8975A] px-2.5 py-1 rounded-full">{extra.badge}</span>}
+            </div>
+
+            {(getColors(item).length > 0 || materials.length > 0) && (
+               <div className="flex items-center gap-3 flex-wrap">
+                  <ColorDots item={item} />
+                  {materials.length > 0 && <span className="text-[12px] text-[#5E5F60] break-words">{materials.join(", ")}</span>}
+               </div>
+            )}
+         </div>
+      </div>
+   );
+};
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function ProductManagement() {
@@ -193,7 +263,7 @@ export default function ProductManagement() {
    };
 
    return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 sm:gap-6 w-full min-w-0">
          {/* ── Filters ── */}
          <ProductFilters
             search={search}
@@ -219,14 +289,16 @@ export default function ProductManagement() {
             onAddProduct={() => setAddOpen(true)}
          />
 
-         {/* ── Table ── */}
-         <div className="bg-staticSecondaryBG border border-[#B8975A]/15 rounded-xl overflow-hidden">
+         {/* ── Table (lg+) / Cards (< lg) ── */}
+         <div className="bg-staticSecondaryBG border border-[#B8975A]/15 rounded-xl overflow-hidden w-full min-w-0">
             <Table
                data={filtered}
                columns={columns}
                keyField="_id"
                selectKey="_id"
                tableName="All products"
+               tableWidth="w-full min-w-300"
+               mobileCardContent={(item) => renderMobileCard(item as Product)}
                isSelect
                actions
                eye
