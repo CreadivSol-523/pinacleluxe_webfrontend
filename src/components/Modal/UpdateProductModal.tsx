@@ -7,6 +7,7 @@ import { Region } from "@/Types/Region/Region";
 import { useGetRegionHandler } from "@/modals/RegionModal";
 import { Category } from "@/Types/Category/Category";
 import { MediaItem } from "@/lib/uploadImages";
+import { useGetMenuTypesHandler } from "../../modals/MenuModal";
 import AccessoriesSection from "../Cards/AccessoriesCard/AccessoriesSection";
 
 const toRegionPriceArray = (prices: any[] = []): RegionPrice[] =>
@@ -76,6 +77,35 @@ const Toggle = ({ active, onChange, label }: { active: boolean; onChange: () => 
       <button onClick={onChange} className={`relative w-10 h-5 rounded-full transition-colors duration-200 shrink-0 ${active ? "bg-[#B8975A]" : "bg-[#5E5F60]/30"}`}>
          <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${active ? "-translate-x-4.5" : "translate-x-0.5"}`} />
       </button>
+   </div>
+);
+
+// ── Multi-select chips (label dikhata hai, value save hoti hai) ───────────────
+const TypeMultiSelect = ({ options, selected, onToggle, error }: { options: { label: string; type: string }[]; selected: string[]; onToggle: (value: string) => void; error?: string }) => (
+   <div>
+      <div className="flex flex-wrap gap-2">
+         {options.length === 0 && <p className="text-[11px] text-[#5E5F60]">No types available</p>}
+         {options.map((o) => {
+            const active = selected.includes(o.type);
+            return (
+               <button
+                  key={o.type}
+                  type="button"
+                  onClick={() => onToggle(o.type)}
+                  className={`flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-[12px] rounded-full border transition-colors
+                     ${active ? "bg-[#B8975A] border-[#B8975A] text-white" : "bg-[#F5F0E8] border-[#B8975A]/20 text-[#5E5F60] hover:border-[#B8975A]/50 hover:text-headingColor"}`}
+               >
+                  {active && (
+                     <svg width="10" height="10" viewBox="0 0 13 13" fill="none">
+                        <path d="M2 7l3.5 3.5L11 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                     </svg>
+                  )}
+                  {o.label}
+               </button>
+            );
+         })}
+      </div>
+      {error && <p className="text-[11px] text-red-500 mt-1">{error}</p>}
    </div>
 );
 
@@ -542,6 +572,7 @@ export default function UpdateProductModal({ isOpen, onClose, onSuccess, initial
       handleNameChange,
       handleCategoryChange,
       handleVariableToggle,
+      toggleType,
       addImage,
       removeImage,
       retryUpload,
@@ -583,6 +614,9 @@ export default function UpdateProductModal({ isOpen, onClose, onSuccess, initial
       onClose();
    });
 
+   const { data: menuTypesData } = useGetMenuTypesHandler();
+   const menuTypes: { label: string; type: string }[] = menuTypesData?.data ?? [];
+
    // ── Populate form with initialData ────────────────────────────────────────
    useEffect(() => {
       if (!initialData && !isOpen) return;
@@ -597,6 +631,7 @@ export default function UpdateProductModal({ isOpen, onClose, onSuccess, initial
          badge: initialData?.badge ?? "",
          stock: initialData?.stock ?? 0,
          description: initialData?.description ?? "",
+         type: Array.isArray((initialData as any)?.type) ? (initialData as any).type : (initialData as any)?.type ? [(initialData as any).type] : [],
          categories: (initialData as any)?.categories?.[0]?.parentId ? (initialData as any)?.categories?.[0]?.parentId : ((initialData as any)?.categories?.[0]?._id ?? ""),
          subCategory: (initialData as any)?.categories?.[0]?._id ?? "",
          isVariable: initialData?.isVariable ?? false,
@@ -702,6 +737,10 @@ export default function UpdateProductModal({ isOpen, onClose, onSuccess, initial
                         </div>
                      </div>
                      <div className="flex flex-col gap-4">
+                        <div>
+                           <Label>Select Type * (multiple allowed)</Label>
+                           <TypeMultiSelect options={menuTypes} selected={form.type} onToggle={toggleType} error={errors.type} />
+                        </div>
                         <div>
                            <Label>Stock *</Label>
                            <FieldInput type="number" value={form.stock} onChange={(v) => setField("stock", parseInt(v))} placeholder="0" error={errors.stock} />

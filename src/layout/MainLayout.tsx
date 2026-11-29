@@ -4,7 +4,7 @@ import { useCartStore } from "@/Storage/UseCartStore";
 import { TopBarConfig } from "@/Types/WebSection/WebSection";
 import Cart from "@/ui/User/Cart/Cart";
 import Favorite from "@/ui/User/Favorite/Favorite";
-import FilterSheet from "@/ui/User/FilterSheet/FilterSheet";
+import FilterSheet, { SheetFilters, SheetProductFilters } from "@/ui/User/FilterSheet/FilterSheet";
 import Footer from "@/ui/User/Footer/Footer";
 import Header from "@/ui/User/Header/Header";
 import TopBar from "@/ui/User/TopBar/TopBar";
@@ -17,9 +17,12 @@ type MainLayoutType = {
    isFilter?: boolean;
    isStyle?: boolean;
    setIsFilter?: (value: boolean) => void;
+   filters?: SheetFilters;
+   productFilters?: SheetProductFilters;
+   applyFilter?: (filters: SheetProductFilters) => void;
 };
 
-const MainLayout = ({ children, isHeader = true, isFooter = true, isFilter, setIsFilter, isStyle = true }: MainLayoutType) => {
+const MainLayout = ({ children, isHeader = true, isFooter = true, isFilter, setIsFilter, isStyle = true, filters, productFilters, applyFilter }: MainLayoutType) => {
    // const [isCartOpen, setIsCartOpen] = useState(false);
    const [isFavoriteOpen, setIsFavoriteOpen] = useState(false);
 
@@ -60,14 +63,14 @@ const MainLayout = ({ children, isHeader = true, isFooter = true, isFilter, setI
                <Favorite isOpen={isFavoriteOpen} setIsSidebarOpen={setIsFavoriteOpen} />
             </div>
          </div>
-         <div onClick={() => setIsFilter?.(false)} className={isFilter ? "fixed w-full h-full z-80! bg-black/20 transition-all duration-500 sm:hidden flex" : "fixed w-full h-full z-60! bg-transparent transition-all duration-500 pointer-events-none"}>
+         {/* <div onClick={() => setIsFilter?.(false)} className={isFilter ? "fixed w-full h-full z-80! bg-black/20 transition-all duration-500 sm:hidden flex" : "fixed w-full h-full z-60! bg-transparent transition-all duration-500 pointer-events-none"}>
             <div onClick={(e) => e.stopPropagation()}>
                <FilterSheet isOpen={isFilter} setIsSidebarOpen={setIsFilter} />
             </div>
-         </div>
-         <div onClick={() => setIsFilter?.(false)} className={isFilter ? "fixed w-full h-full z-80! bg-black/20 transition-all duration-500 sm:hidden flex" : "fixed w-full h-full z-60! bg-transparent transition-all duration-500 pointer-events-none"}>
+         </div> */}
+         <div onClick={() => setIsFilter?.(false)} className={isFilter ? "fixed inset-0 z-80! bg-black/20 transition-all duration-500 sm:hidden" : "fixed inset-0 z-60! bg-transparent transition-all duration-500 pointer-events-none"}>
             <div onClick={(e) => e.stopPropagation()}>
-               <FilterSheet isOpen={isFilter} setIsSidebarOpen={setIsFilter} />
+               <FilterSheet isOpen={isFilter} setIsSidebarOpen={setIsFilter} filters={filters} productFilters={productFilters} applyFilter={applyFilter} />
             </div>
          </div>
          {isHeader ? (

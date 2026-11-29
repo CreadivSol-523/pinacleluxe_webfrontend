@@ -56,7 +56,7 @@ export const useUpdateRegionHandler = () => {
    const handleUpdateCategory = async ({ form, id, partialFields = false }: { form: Partial<Omit<Region, "_id">>; id: string; partialFields?: boolean }) => {
       try {
          const { code, isActive, name, currency, description } = form;
-
+         console.log(form)
          const isEmpty = [code, isActive, name, currency, description].some((v) => v === "" || v === null || v === undefined);
 
          if (isEmpty && !partialFields) {

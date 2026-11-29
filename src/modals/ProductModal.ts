@@ -20,7 +20,7 @@ export const useCreateProductHandler = () => {
 
    const handleCreateProduct = async ({ form, partialFields }: { form: UpdateProductForm; partialFields?: boolean }): Promise<{ success: boolean; data?: unknown }> => {
       try {
-         const { variants, gallery, images, stock, badge, categories, description, isVariable, name, slug, subCategory, accessories } = form as any;
+         const { variants, gallery, images, stock, badge, categories, description, isVariable, name, slug, subCategory, accessories, type } = form as any;
          const formData = new FormData();
          const catArray = subCategory ? [subCategory] : categories ? [categories] : [];
 
@@ -36,6 +36,10 @@ export const useCreateProductHandler = () => {
          // Sirf URL strings (Cloudinary links)
          formData.append("thumbnail", toUrl(images?.[0]));
          formData.append("productImages", JSON.stringify(toUrls(gallery)));
+
+         for (const selectedTypes of type) {
+            formData.append("type", selectedTypes ?? []);
+         }
 
          for (const accessory of accessories || []) {
             formData.append("accessories", accessory as any);
@@ -68,7 +72,7 @@ export const useCreateProductHandler = () => {
 
             formData.append("variants", JSON.stringify(cleanVariants));
          }
-
+         console.log(form)
          const res = await CreateProduct({ data: formData });
 
          if (res.error) {
@@ -115,7 +119,7 @@ export const useUpdateProductHandler = () => {
 
    const handleUpdateProduct = async ({ form }: { form: UpdateProductForm }): Promise<{ success: boolean; data?: unknown }> => {
       try {
-         const { variants, gallery, images, badge, categories, stock, description, isVariable, name, slug, subCategory, accessories, _id } = form as any;
+         const { variants, gallery, images, badge, categories, stock, description, isVariable, name, slug, subCategory, accessories, _id, type } = form as any;
          const formData = new FormData();
          const catArray = subCategory ? [subCategory] : categories ? [categories] : [];
 
@@ -131,6 +135,10 @@ export const useUpdateProductHandler = () => {
          // Sirf URL strings (purani aur nayi, dono)
          formData.append("thumbnail", toUrl(images?.[0]));
          formData.append("productImages", JSON.stringify(toUrls(gallery)));
+
+         for (const selectedTypes of type) {
+            formData.append("type", selectedTypes ?? []);
+         }
 
          for (const accessory of accessories || []) {
             formData.append("accessories", getAccessoryId(accessory));
@@ -163,7 +171,7 @@ export const useUpdateProductHandler = () => {
 
             formData.append("variants", JSON.stringify(cleanVariants));
          }
-
+         console.log(form)
          const res = await UpdateProduct({ data: formData, id: _id ?? "" });
 
          if (res.error) {
@@ -296,8 +304,28 @@ export const useBulkDeleteProductHandler = () => {
 
 
 // Get Product API
-export const useGetProductHandler = ({ limit = 10, page = 1, badge, material, color, category, regionCode }: { limit: number; page: number; badge?: string; material?: string; color?: string; category?: string; regionCode?: string }) => {
-   const { data, isLoading, isFetching, isError, error, refetch } = useGetProductQuery({ limit, page, badge, material, color, category, regionCode });
+export const useGetProductHandler = ({
+   limit = 10,
+   page = 1,
+   badge,
+   material,
+   color,
+   category,
+   regionCode,
+   type,
+   enabled = true,
+}: {
+   limit: number;
+   page: number;
+   badge?: string;
+   material?: string;
+   color?: string;
+   category?: string;
+   regionCode?: string;
+   type?: string;
+   enabled?: boolean;
+}) => {
+   const { data, isLoading, isFetching, isError, error, refetch } = useGetProductQuery({ limit, page, badge, material, color, category, regionCode, type }, { skip: !enabled });
 
    return {
       data,
@@ -322,8 +350,8 @@ export const useGetSingleProductHandler = ({ id, regionCode }: { id: string; reg
 };
 
 // Get Product Filter API
-export const useGetProductFilterHandler = (category: string) => {
-   const { data, isLoading, isFetching, isError, error, refetch } = useGetProductFilterQuery({ category });
+export const useGetProductFilterHandler = (category?: string, type?: string, enabled: boolean = true) => {
+   const { data, isLoading, isFetching, isError, error, refetch } = useGetProductFilterQuery({ category, type }, { skip: !enabled });
 
    return {
       productFilterdata: data,

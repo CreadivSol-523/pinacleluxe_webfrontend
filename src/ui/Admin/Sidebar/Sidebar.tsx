@@ -71,6 +71,28 @@ const navSections = [
                </svg>
             ),
          },
+         {
+            label: "Collection Layout",
+            href: "/admin/collection-layout",
+            icon: (
+               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="1" y="1" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
+                  <rect x="9" y="1" width="6" height="4" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
+                  <rect x="1" y="9" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
+                  <rect x="9" y="7" width="6" height="8" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
+               </svg>
+            ),
+         },
+         {
+            label: "Menu",
+            href: "/admin/menu",
+            icon: (
+               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <rect x="1" y="2" width="14" height="3" rx="1" stroke="currentColor" strokeWidth="1.2" />
+                  <path d="M3 8.5h10M3 11.5h10M3 14h6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+               </svg>
+            ),
+         },
       ],
    },
    {

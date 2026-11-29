@@ -18,14 +18,15 @@ const ProductSlice = createApi({
          invalidatesTags: ["CreateProduct"],
       }),
 
-      getProduct: builder.query<{ pagination: pagination; products: Product[]; success: boolean }, { limit: number, page: number, badge?: string, material?: string, color?: string, category?: string, regionCode?: string }>({
-         query: ({ limit, page, badge, material, color, category, regionCode }) => {
+      getProduct: builder.query<{ pagination: pagination; products: Product[]; success: boolean }, { limit: number, page: number, badge?: string, material?: string, color?: string, category?: string, regionCode?: string, type?: string }>({
+         query: ({ limit, page, badge, material, color, category, regionCode, type }) => {
             const baseUrl = `/api/product/`;
             const params: Record<string, any> = {
                limit: limit,
                page: page,
                regionCode: regionCode,
                category: category,
+               type: type,
                "search[badge]": badge,
                "search[material]": material,
                "search[color]": color,
@@ -41,11 +42,14 @@ const ProductSlice = createApi({
          providesTags: ["CreateProduct", "DeleteProduct", "UpdateProduct", "BulkDeleteProduct"],
       }),
 
-      getProductFilter: builder.query<{ filters: { badges: string[], colors: string[], materials: string[] }; success: boolean }, { category: string }>({
-         query: ({ category }) => ({
-            url: `/api/product/filter?category=${category}`,
-            method: "GET",
-         }),
+      getProductFilter: builder.query<{ filters: { badges: string[]; colors: string[]; materials: string[] }; success: boolean }, { category?: string; type?: string }>({
+         query: ({ category, type }) => {
+            const url = URLParams(`/api/product/filter`, { category, type });
+            return {
+               url,
+               method: "GET",
+            };
+         },
          providesTags: ["CreateProduct", "DeleteProduct", "UpdateProduct", "BulkDeleteProduct"],
       }),
 

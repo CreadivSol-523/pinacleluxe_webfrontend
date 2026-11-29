@@ -39,14 +39,16 @@ const ProductPage = () => {
       }
    }, [detectedLocation]);
 
+   const accessoriesProducts = products.filter((prop) => prop._id !== data?.product._id);
+
    return (
       <MainLayout>
          <div className="flex flex-col md:gap-17.5 gap-10.5  md:py-17.5 pb-10.5">
             <SingleProductSection data={data?.product} id={id} />
             <ThreeTabsSection />
-            <IntrestedInSection data={products} totalProducts={totalProducts} currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
-            <div className="w-full h-px bg-gray-300 lg:px-10 px-5" />
-            <IntrestedInSection data={products} totalProducts={totalProducts} currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
+            <IntrestedInSection data={accessoriesProducts} totalProducts={totalProducts - 1} currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
+            {/* <div className="w-full h-px bg-gray-300 lg:px-10 px-5" />
+            <IntrestedInSection data={accessoriesProducts} totalProducts={totalProducts - 1} currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} /> */}
          </div>
       </MainLayout>
    );

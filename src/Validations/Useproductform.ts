@@ -27,6 +27,7 @@ export interface RegionPrice {
 export interface ProductFormData extends Omit<Product, "id" | "accessories"> {
    description: string;
    categories: string;
+   type: string[];
    subCategory: string;
    isVariable: boolean;
    accessories: string[]; // selected accessory product _ids
@@ -75,6 +76,7 @@ const emptyVariantDraft = (): VariantDraft => ({
 
 const emptyForm = (): ProductFormData => ({
    name: "",
+   type: [],
    slug: "",
    badge: "",
    stock: 0,
@@ -206,6 +208,14 @@ export function useProductForm(onSuccess?: (product: ProductFormData) => void) {
    const handleCategoryChange = (catId: string) => {
       setForm((prev) => ({ ...prev, categories: catId, subCategory: "" }));
       setErrors((prev) => ({ ...prev, categories: undefined }));
+   };
+
+   const toggleType = (value: string) => {
+      setForm((prev) => ({
+         ...prev,
+         type: prev.type.includes(value) ? prev.type.filter((t) => t !== value) : [...prev.type, value],
+      }));
+      setErrors((prev) => ({ ...prev, type: undefined }));
    };
 
    const handleVariableToggle = () => {
@@ -464,6 +474,7 @@ export function useProductForm(onSuccess?: (product: ProductFormData) => void) {
    // ── Validate ──────────────────────────────────────────────────────────────
    const validate = (): boolean => {
       const e: FormErrors = {};
+      if (!form.type.length) e.type = "Select at least one type";
       if (!form.name?.trim()) e.name = "Name is required";
       if (!form.slug?.trim()) e.slug = "Slug is required";
       if (!form.stock) e.stock = "Stock is required";
@@ -608,6 +619,7 @@ export function useProductForm(onSuccess?: (product: ProductFormData) => void) {
       removeColorFromVariantDraft,
       removeColorImageFromVariantDraft,
       // accessories
+      toggleType,
       toggleAccessory,
       // submit
       handleSubmit,

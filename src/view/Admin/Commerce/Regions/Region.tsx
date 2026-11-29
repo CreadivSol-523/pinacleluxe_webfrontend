@@ -43,7 +43,7 @@ function RegionModal({ mode, initial, onClose, onSave, isLoading }: { mode: Moda
    const handleSave = async () => {
       if (!validate()) return;
 
-      onSave({ ...form, code: form.code.toUpperCase(), currency: form.currency.toUpperCase(), _id: initial?._id ?? "", isValidate: validate() });
+      onSave({ ...form, code: form.code.toUpperCase(), currency: form.currency, _id: initial?._id ?? "", isValidate: validate() });
    };
 
    return (
@@ -68,7 +68,7 @@ function RegionModal({ mode, initial, onClose, onSave, isLoading }: { mode: Moda
                   </div>
                   <div>
                      <Label>Currency * (e.g. PKR)</Label>
-                     <FieldInput value={form.currency} onChange={(v) => set("currency", v.toUpperCase())} placeholder="PKR" error={errors.currency} maxLength={5} />
+                     <FieldInput value={form.currency} onChange={(v) => set("currency", v)} placeholder="e.g. PKR, Rs, €" error={errors.currency} maxLength={5} />
                   </div>
                </div>
                <div>
