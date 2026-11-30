@@ -66,17 +66,22 @@ const Checkout = () => {
 
    const isPakistan = stateVal.trim().toLowerCase() === "pakistan" || stateVal.trim().toLowerCase() === "pk";
 
-   const handleStripeSuccess = async (orderId: string) => {
+   const handleStripeSuccess = async (sessionOrOrderId: string) => {
       try {
          setSuccessMsg("Payment successful! Finalizing your order...");
-         await handleConfirmPayment({ orderId, paymentIntentId: "" });
+         const confirmRes = await handleConfirmPayment({
+            sessionId: sessionOrOrderId,
+            orderId: sessionOrOrderId,
+            paymentIntentId: "",
+         });
+         const realOrderId = confirmRes?.data?.orderId || confirmRes?.data?.order?._id || sessionOrOrderId;
          clearCart();
          setTimeout(() => {
-            window.location.href = `/order-confirmation/${orderId}?payment=success`;
+            window.location.href = `/order-confirmation/${realOrderId}?payment=success`;
          }, 1000);
       } catch (e) {
          clearCart();
-         window.location.href = `/order-confirmation/${orderId}?payment=success`;
+         window.location.href = `/order-confirmation/${sessionOrOrderId}?payment=success`;
       }
    };
 
@@ -134,21 +139,13 @@ const Checkout = () => {
             shippingPrice: shippingFee,
          };
 
-         // 1. Create order in backend via Redux OrderModal
-         const orderResponse = await handleCreateOrder(payload);
-         if (!orderResponse.success || !orderResponse.data) {
-            throw new Error(orderResponse.message || "Failed to create order.");
-         }
-         const orderId = (orderResponse.data as any)._id;
-
-         if (!orderId) {
-            throw new Error("Order created but order ID is missing.");
-         }
-
-         setCreatedOrderId(orderId);
-
-         // 2. Handle Payment Gateways (Centralized backend provider selection via Redux)
+         // CASE A: CASH ON DELIVERY (Create order immediately)
          if (paymentThrough === "cod") {
+            const orderResponse = await handleCreateOrder(payload);
+            if (!orderResponse.success || !orderResponse.data) {
+               throw new Error(orderResponse.message || "Failed to create order.");
+            }
+            const orderId = (orderResponse.data as any)._id;
             setSuccessMsg("Order placed successfully!");
             clearCart();
             setTimeout(() => {
@@ -157,12 +154,23 @@ const Checkout = () => {
             return;
          }
 
-         setSuccessMsg("Initializing secure payment...");
-         const paymentResWrapper = await handleInitializePayment({ orderId, userMobileNumber: phoneNumber });
+         // CASE B: ONLINE PAYMENTS (Stripe / PayFast - Approach 1: Prepare session first, NO Order created until payment succeeds!)
+         setSuccessMsg("Initializing secure payment session...");
+         const paymentResWrapper = await handleInitializePayment({
+            customerDetails: payload.customerDetails,
+            orderItems: payload.orderItems,
+            shippingPrice: payload.shippingPrice,
+            paymentMethod: payload.paymentMethod,
+            userMobileNumber: phoneNumber,
+         });
+
          if (!paymentResWrapper.success || !paymentResWrapper.data) {
-            throw new Error(paymentResWrapper.message || "Failed to initialize payment");
+            throw new Error(paymentResWrapper.message || "Failed to initialize payment session");
          }
+
          const paymentRes = paymentResWrapper.data;
+         const checkoutSessionId = paymentRes.sessionId || paymentRes.orderId;
+         setCreatedOrderId(checkoutSessionId || null);
 
          if (paymentRes.provider === "PayFast") {
             const formAction = paymentRes.formPostURL;
@@ -188,7 +196,7 @@ const Checkout = () => {
                throw new Error(paymentRes.message || "Failed to initialize PayFast");
             }
          } else if (paymentRes.provider === "Stripe") {
-            // STRIPE ELEMENTS FLOW
+            // STRIPE ELEMENTS: Mount Card Form using clientSecret
             if (paymentRes.clientSecret) {
                setStripeClientSecret(paymentRes.clientSecret);
                setSuccessMsg("");

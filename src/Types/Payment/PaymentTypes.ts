@@ -46,7 +46,8 @@ export interface CreateStripePaymentIntentResponse {
 }
 
 export interface ConfirmStripePaymentPayload {
-   orderId: string;
+   orderId?: string;
+   sessionId?: string;
    paymentIntentId: string;
 }
 
@@ -54,20 +55,47 @@ export interface ConfirmStripePaymentResponse {
    success: boolean;
    message?: string;
    order?: any;
+   orderId?: string;
 }
 
 export interface InitializePaymentPayload {
-   orderId: string;
+   orderId?: string;
+   sessionId?: string;
+   customerDetails?: any;
+   orderItems?: any[];
+   shippingPrice?: number;
+   paymentMethod?: string;
    userMobileNumber?: string;
 }
 
 export interface InitializePaymentResponse {
    success: boolean;
    provider?: RecommendedGateway | string;
+   sessionId?: string;
+   orderId?: string;
    clientSecret?: string;
    publishableKey?: string;
    formPostURL?: string;
    formFields?: Record<string, string>;
    paymentUrl?: string;
    message?: string;
+}
+
+export interface RefundOrderPayload {
+   orderId: string;
+   amount?: number;
+   reason?: string;
+}
+
+export interface RefundOrderResponse {
+   success: boolean;
+   message: string;
+   order?: any;
+   refund?: {
+      gateway: "Stripe" | "PayFast" | "COD";
+      refundId: string;
+      status: string;
+      amount: number;
+      raw?: any;
+   };
 }

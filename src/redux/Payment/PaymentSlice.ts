@@ -10,6 +10,8 @@ import {
    InitiatePayFastPayload,
    InitiatePayFastResponse,
    LocationDetectionResult,
+   RefundOrderPayload,
+   RefundOrderResponse,
 } from "@/Types/Payment/PaymentTypes";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
@@ -114,6 +116,15 @@ const PaymentSlice = createApi({
             body: payload,
          }),
       }),
+
+      refundOrder: builder.mutation<RefundOrderResponse, RefundOrderPayload>({
+         query: (payload) => ({
+            url: "/api/payment/refund",
+            method: "POST",
+            body: payload,
+         }),
+         invalidatesTags: ["Payment"],
+      }),
    }),
 });
 
@@ -125,6 +136,7 @@ export const {
    useCreateStripePaymentIntentMutation,
    useConfirmStripePaymentMutation,
    useInitializePaymentMutation,
+   useRefundOrderMutation,
 } = PaymentSlice;
 
 export default PaymentSlice;
