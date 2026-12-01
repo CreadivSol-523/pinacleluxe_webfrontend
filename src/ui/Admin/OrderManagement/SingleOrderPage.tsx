@@ -8,6 +8,7 @@ import { formatDate, formatTime } from "@/helper/FormateDateAndTime";
 import { StatusStepper } from "./StatusStepper";
 import { PaymentBadge, StatusBadge } from "@/ui/UI";
 import { useGetOrderByIdHandler, useUpdateOrderStatusHandler } from "@/modals/OrderModal";
+import { useRefundOrderHandler } from "@/modals/PaymentModal";
 import ConfirmModal from "@/components/Modal/ConfirmModal";
 
 // ── Status flow ───────────────────────────────────────────────────────────────
@@ -37,12 +38,14 @@ export default function SingleOrderPage() {
    const id = Array.isArray(params.id) ? params.id[0] : (params.id as string);
 
    const [showCancelModal, setShowCancelModal] = useState(false);
+   const [showRefundModal, setShowRefundModal] = useState(false);
 
    const { data, isLoading, isError, refetch } = useGetOrderByIdHandler(id);
    const order = useMemo(() => data?.order ?? data?.data, [data]);
 
    // Hooks hamesha early returns se pehle
    const { handleUpdateOrderStatus, isLoading: isUpdating } = useUpdateOrderStatusHandler();
+   const { handleRefundOrder, isLoading: isRefunding } = useRefundOrderHandler();
 
    const handleStatusUpdate = async (orderStatus: OrderStatus) => {
       if (isUpdating) return;
@@ -59,6 +62,15 @@ export default function SingleOrderPage() {
       const res = await handleStatusUpdate("Cancelled");
       // Success par modal band, fail par khula rahe taake retry kar sako
       if (res?.success) setShowCancelModal(false);
+   };
+
+   const handleConfirmRefund = async () => {
+      const orderDbId = (order?._id ?? order?.id ?? id) as string;
+      const res = await handleRefundOrder({ orderId: orderDbId });
+      if (res?.success) {
+         setShowRefundModal(false);
+         refetch();
+      }
    };
 
    // ── Loading ───────────────────────────────────────────────────────────────
@@ -131,6 +143,30 @@ export default function SingleOrderPage() {
             </div>
          </ConfirmModal>
 
+         {/* ── Refund confirmation modal ── */}
+         <ConfirmModal
+            open={showRefundModal}
+            variant="danger"
+            title="Refund this payment?"
+            description={`Are you sure you want to refund this order? Payment will be returned to the customer via ${order.paymentGateway || "their original payment method"} and the payment status will be updated to Refunded.`}
+            confirmText="Yes, Issue Refund"
+            cancelText="Keep Payment"
+            loading={isRefunding}
+            onConfirm={handleConfirmRefund}
+            onClose={() => setShowRefundModal(false)}
+         >
+            <div className="flex items-center justify-between bg-[#F5F0E8]/60 border border-[#B8975A]/15 rounded-lg px-4 py-3">
+               <div>
+                  <p className="text-[10px] tracking-[0.12em] uppercase text-[#5E5F60]">Gateway</p>
+                  <p className="font-serif text-[14px] font-semibold text-headingColor">{order.paymentGateway || "Online"}</p>
+               </div>
+               <div className="text-right">
+                  <p className="text-[10px] tracking-[0.12em] uppercase text-[#5E5F60]">Refund Amount</p>
+                  <p className="font-serif text-[15px] font-semibold text-headingColor">{formatPrice(order.totalPrice)}</p>
+               </div>
+            </div>
+         </ConfirmModal>
+
          {/* ── Top bar ── */}
          <div className="flex items-center justify-between flex-wrap gap-3">
             <button onClick={() => router.back()} className="flex items-center gap-2 text-[13px] text-[#5E5F60] hover:text-headingColor transition-colors">
@@ -143,6 +179,18 @@ export default function SingleOrderPage() {
             <div className="flex items-center gap-3 flex-wrap">
                <StatusBadge status={status} />
                <PaymentBadge status={paymentStatus} />
+
+               {/* Refund Button: Only for Paid orders that are not already Refunded */}
+               {paymentStatus === "Paid" && (
+                  <button
+                     onClick={() => setShowRefundModal(true)}
+                     disabled={isRefunding}
+                     className="px-4 py-2 text-[12px] text-amber-700 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                  >
+                     {isRefunding ? "Refunding..." : "Refund Payment"}
+                  </button>
+               )}
+
                {status !== "Cancelled" && status !== "Delivered" && (
                   <button onClick={() => setShowCancelModal(true)} disabled={isUpdating} className="px-4 py-2 text-[12px] text-red-500 border border-red-200 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                      Cancel Order

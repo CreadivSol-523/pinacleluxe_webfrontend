@@ -7,6 +7,7 @@ import {
    useInitializePaymentMutation,
    useInitiatePayFastMutation,
    useLazyDetectCountryQuery,
+   useRefundOrderMutation,
 } from "@/redux/Payment/PaymentSlice";
 import {
    ConfirmStripePaymentPayload,
@@ -14,6 +15,7 @@ import {
    CreateStripePaymentIntentPayload,
    InitializePaymentPayload,
    InitiatePayFastPayload,
+   RefundOrderPayload,
 } from "@/Types/Payment/PaymentTypes";
 
 // Hook to detect user country and recommended gateway
@@ -188,6 +190,43 @@ export const useInitializePaymentHandler = () => {
 
    return {
       handleInitializePayment,
+      isLoading,
+   };
+};
+
+// Hook to trigger order refund (Stripe or PayFast)
+export const useRefundOrderHandler = () => {
+   const [refundOrderMutation, { isLoading }] = useRefundOrderMutation();
+   const { show } = useNotification();
+
+   const handleRefundOrder = async (payload: RefundOrderPayload) => {
+      try {
+         const res = await refundOrderMutation(payload).unwrap();
+         show({
+            type: "banner",
+            variant: "success",
+            message: res.message || "Order refunded successfully",
+         });
+         return {
+            success: true,
+            data: res,
+         };
+      } catch (error: any) {
+         const msg = error?.data?.message || error?.message || "Refund failed";
+         show({
+            type: "banner",
+            variant: "error",
+            message: msg,
+         });
+         return {
+            success: false,
+            message: msg,
+         };
+      }
+   };
+
+   return {
+      handleRefundOrder,
       isLoading,
    };
 };

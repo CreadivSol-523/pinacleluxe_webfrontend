@@ -9,7 +9,7 @@ import { PaymentBadge, StatusBadge } from "@/ui/UI";
 import { useGetOrdersHandler } from "@/modals/OrderModal";
 
 const ALL_STATUSES: OrderStatus[] = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
-const ALL_PAYMENT_STATUSES: PaymentStatus[] = ["Pending", "Paid", "Failed"];
+const ALL_PAYMENT_STATUSES: PaymentStatus[] = ["Pending", "Paid", "Failed", "Refunded"];
 const PAGE_SIZE = 10;
 
 // Table ke liye normalized row
