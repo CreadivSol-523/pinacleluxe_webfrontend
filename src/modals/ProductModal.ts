@@ -108,12 +108,6 @@ export const useUpdateProductHandler = () => {
    const [UpdateProduct, { isLoading }] = useUpdateProductMutation();
    const { show } = useNotification();
 
-   // region populated object bhi ho sakta hai ya plain id
-   const getRegionId = (p: any): string | undefined => {
-      if (p?.region) return typeof p.region === "object" ? p.region._id : p.region;
-      return p?._id;
-   };
-
    // accessory populated object ho ya id, dono handle
    const getAccessoryId = (a: any): string => (a && typeof a === "object" ? a._id ?? a : a);
 

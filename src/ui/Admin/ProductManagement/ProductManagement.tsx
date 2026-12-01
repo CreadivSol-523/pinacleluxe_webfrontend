@@ -250,8 +250,9 @@ export default function ProductManagement() {
       setCurrentPage(1);
    };
 
-   const handleDeleteSingle = () => {
-      handleDeleteProduct({ id: deleteID ?? "" });
+   const handleDeleteSingle = async () => {
+      await handleDeleteProduct({ id: deleteID ?? "" });
+      setDeleteID(null);
    };
 
    const handleDeleteSelected = () => {

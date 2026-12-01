@@ -34,7 +34,7 @@ const ProductCard = ({ data, isCart, AddCartDetail }: ProductCardProps) => {
          <div className="w-full h-full relative flex flex-col gap-3">
             <div className="xl:w-[calc((100vw/3.8))]  2xl:h-150 xl:h-120 lg:h-100 sm:h-125 h-150 relative bg-[#F7F7F7]">
                <div className="relative">
-                  <Image key={Showimage as string} width={500} height={800} src={Showimage as string} alt="Product Image" onMouseEnter={() => setIsHover(true)} onMouseLeave={() => setIsHover(false)} className="object-contain 2xl:h-150 xl:h-115 lg:h-100 sm:h-125 h-150 max-[600px]:w-full" />
+                  <Image key={Showimage as string} width={500} height={800} src={Showimage as string} alt="Product Image" onMouseEnter={() => setIsHover(true)} onMouseLeave={() => setIsHover(false)} className="object-contain bg-center 2xl:h-150 xl:h-115 lg:h-100 sm:h-125 h-150 max-[600px]:w-full" />
 
                   <div className="flex w-full justify-between absolute xl:top-8 top-6 left-0">
                      <span className="bg-BtnBlack py-1.5 px-4 rounded-r-full ">
