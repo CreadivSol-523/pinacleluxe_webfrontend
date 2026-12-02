@@ -3,19 +3,25 @@ import Button from "@/components/Button/Button";
 import { Separator } from "@/components/ui/separator";
 import { ChevronDown, Minus, Plus } from "lucide-react";
 import Image from "next/image";
-import { products } from "../../../../DummyData/Products.json";
-import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import Link from "next/link";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCartStore } from "@/Storage/UseCartStore";
 import { Product, VariantSchema } from "@/Types/Collection/CollectionTypes";
 import AccessoriesCard from "@/components/Cards/AccessoriesCard/AccessoriesCard";
-import { useGetSingleProductHandler } from "@/modals/ProductModal";
 import { ParamValue } from "next/dist/server/request/params";
 import { useNotification } from "@/context/NotificationContext";
+import { slugify } from "@/lib/seo/utils";
+import { productBreadcrumbs, type SeoProduct } from "@/lib/seo/product";
+import Breadcrumbs from "../../../../lib/seo/Breadcrumbs";
 
 const formatPrice = (n: number) => n.toLocaleString("en-US");
 
-const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue }) => {
+// Desktop aur mobile dono images ke liye same `sizes` — taake priority preload ek hi candidate par aaye
+const IMAGE_SIZES = "(min-width: 768px) 800px, 100vw";
+
+// `id` prop ProductPage se aata hai; breadcrumb ab real product data se banta hai, isliye id use nahi hoti
+const SingleProductSection = ({ data }: { data?: Product; id?: ParamValue }) => {
    const [selectedColor, setSelectedColor] = useState<{ hex: { code: string; colorName: string }; images: (string | File)[] }>({ hex: { code: "", colorName: "" }, images: [] });
    const [selectedMaterials, setSelectedMaterials] = useState<VariantSchema>({
       material: "",
@@ -29,11 +35,18 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
    const [current, setCurrent] = useState(0);
    const [activeIndex, setActiveIndex] = useState(0);
    const [visibleImages, setVisibleImages] = useState<Set<number>>(new Set());
-   const [loadedImages, setLoadedImages] = useState<{ [key: number]: boolean }>({});
    const [images, setImages] = useState<string[]>([]);
 
    const imageRefs = useRef<(HTMLDivElement | null)[]>([]);
    const startX = useRef(0);
+
+   // ?material=leather — URL se selected material (SEO + shareable link)
+   const pathname = usePathname();
+   const searchParams = useSearchParams();
+   const materialParam = searchParams.get("material");
+   // ref: effect ko latest param chahiye lekin param badalne par color reset nahi hona chahiye
+   const materialParamRef = useRef(materialParam);
+   materialParamRef.current = materialParam;
 
    const contactFAQs = [
       {
@@ -72,8 +85,6 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
    const discountValue = Number(priceInfo?.discountValue ?? 0);
    const discountMode = String(priceInfo?.discountMode ?? "").toLowerCase();
    const isPercentage = discountMode === "percentage" || discountMode === "percent";
-
-   console.log(findProduct);
 
    const rawDiscountAmount = discountValue > 0 ? (isPercentage ? Math.round((originalPrice * discountValue) / 100) : discountValue) : 0;
    const discountAmount = Math.min(rawDiscountAmount, originalPrice);
@@ -139,27 +150,40 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
    }, [GetCartSingleItem]);
 
    useEffect(() => {
-      if (findProduct?.isVariable) {
+      const variants = findProduct?.variants ?? [];
+      // URL ke ?material= se match karo, warna pehla variant (default)
+      const wanted = slugify(materialParamRef.current ?? "");
+      const activeVariant = findProduct?.isVariable ? (variants.find((v) => slugify(v.material) === wanted) ?? variants[0]) : undefined;
+
+      if (activeVariant) {
          // default color ka code set karo taake cart item match ho
-         const firstColor = findProduct?.variants?.[0]?.colors?.[0];
+         const firstColor = activeVariant.colors?.[0];
          setSelectedColor({
             hex: { code: firstColor?.hex?.code || "", colorName: firstColor?.hex?.colorName || "" },
             images: firstColor?.images || [],
          });
+         setSelectedMaterials({
+            material: activeVariant.material,
+            price: activeVariant.price,
+            colors: activeVariant.colors,
+            stock: findProduct?.stock,
+         });
+      } else {
+         setSelectedMaterials({
+            material: "",
+            price: [
+               {
+                  price: originalPrice,
+                  region: (findProduct as any)?.pricing?.[0]?.region ?? 0,
+                  discountValue: discountValue,
+                  discountMode: (findProduct as any)?.pricing?.[0]?.discountMode ?? 0,
+               },
+            ],
+            colors: [],
+            stock: findProduct?.stock,
+         });
       }
-      setSelectedMaterials({
-         material: findProduct?.isVariable ? findProduct?.variants?.[0]?.material : "",
-         price: [
-            {
-               price: originalPrice,
-               region: findProduct?.isVariable ? findProduct?.variants?.[0]?.price?.[0]?.region : ((findProduct as any)?.pricing?.[0]?.region ?? 0),
-               discountValue: discountValue,
-               discountMode: findProduct?.isVariable ? findProduct?.variants?.[0]?.price?.[0]?.discountMode : ((findProduct as any)?.pricing?.[0]?.discountMode ?? 0),
-            },
-         ],
-         colors: findProduct?.isVariable ? findProduct?.variants?.[0]?.colors : [],
-         stock: findProduct?.stock,
-      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [findProduct]);
 
    // Update Quantity
@@ -201,12 +225,40 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
       });
    };
 
+   // ---------- SEO helpers ----------
+   const productName = findProduct?.name ?? "Product";
+   const materialAlt = findProduct?.isVariable && selectedMaterials.material ? ` in ${selectedMaterials.material}` : "";
+   const colorAlt = selectedColor.hex?.colorName ? ` ${selectedColor.hex.colorName}` : "";
+   const imageAlt = (i: number) => `${productName}${materialAlt}${colorAlt} - view ${i + 1} of ${images.length} | Pinacle Luxe`;
+
+   // Har material ka apna crawlable URL: ?material=slug
+   const materialHref = (material: string) => `${pathname}?material=${encodeURIComponent(slugify(material))}`;
+
+   const selectMaterial = (materials: VariantSchema) => {
+      setSelectedMaterials({
+         material: materials.material,
+         price: materials.price,
+         colors: materials.colors,
+         stock: findProduct?.stock,
+      });
+      // material change par us material ka pehla color select karo
+      // (warna purana color is material ki colors list mein nahi hota)
+      const firstHex = materials.colors?.[0]?.hex;
+      if (firstHex) {
+         setSelectedColor((prev) => {
+            const stillAvailable = materials.colors?.some((c) => c.hex?.code === prev.hex?.code);
+            return stillAvailable ? prev : { hex: firstHex, images: materials.colors?.[0]?.images || prev.images };
+         });
+      }
+   };
+
    return (
       <section className="  flex relative items-start xl:gap-12 gap-5 max-md:flex-col bg-white!">
          <div className="lg:pl-5 pl-0 flex flex-col xl:w-auto w-15 gap-2 max-xl:items-center max-xl:justify-center sticky top-30 max-xl:h-[calc(100vh-150px)] overflow-scroll [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-[950px]:hidden">
             {images.map((src, i) => (
                <div key={i} onClick={() => scrollToImage(i)} className="cursor-pointer">
-                  <Image unoptimized src={src as string} width={100} height={120} alt="Product side image" className={`xl:flex hidden border transition-all duration-300 ${activeIndex === i ? "border-textBlack" : "border-transparent"}`} />
+                  {/* Thumbnails duplicate images hain — empty alt (decorative), taake keyword-stuffing na ho */}
+                  <Image src={src as string} width={100} height={120} sizes="100px" alt="" className={`xl:flex hidden border transition-all duration-300 ${activeIndex === i ? "border-textBlack" : "border-transparent"}`} />
                   <div className={`w-4 h-4 bg-transparent border border-textBlack rounded-full xl:hidden flex justify-center items-center `}>
                      <div className={`rounded-full transition-all duration-300 ${activeIndex === i ? "bg-textBlack  w-full h-full" : "bg-transparent  w-0 h-0"}`} />
                   </div>
@@ -222,7 +274,8 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
                   }}
                   className={`transition-all duration-700 ease-out ${visibleImages.has(i) ? "opacity-100 translate-y-0" : "opacity-10 translate-y-8"}`}
                >
-                  <Image unoptimized src={src as string} width={800} height={1000} alt="Product side image" onLoad={() => setLoadedImages((prev) => ({ ...prev, [i]: true }))} className="object-contain" />
+                  {/* Pehli image LCP hai — priority; baqi lazy */}
+                  <Image src={src as string} width={800} height={1000} sizes={IMAGE_SIZES} priority={i === 0} alt={imageAlt(i)} className="object-contain" />
                </div>
             ))}
          </div>
@@ -232,7 +285,7 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
                <div className="flex transition-transform duration-300 ease-in-out" style={{ transform: `translateX(-${current * 100}%)` }}>
                   {images.map((src, i) => (
                      <div key={i} className="min-w-full">
-                        <Image src={src as string} width={800} height={1000} alt={`Product image ${i + 1}`} className="w-full object-cover" />
+                        <Image src={src as string} width={800} height={1000} sizes={IMAGE_SIZES} priority={i === 0} alt={imageAlt(i)} className="w-full object-cover" />
                      </div>
                   ))}
                </div>
@@ -240,14 +293,17 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
             {/* Dots */}
             <div className="flex justify-center gap-1.5 mt-3">
                {images.map((_, i) => (
-                  <button key={i} onClick={() => goTo(i)} className={`h-2 rounded-full transition-all duration-300 ${i === current ? "w-5 bg-black" : "w-2 bg-gray-300"}`} />
+                  <button key={i} type="button" aria-label={`Show image ${i + 1}`} onClick={() => goTo(i)} className={`h-2 rounded-full transition-all duration-300 ${i === current ? "w-5 bg-black" : "w-2 bg-gray-300"}`} />
                ))}
             </div>
          </div>
          <div className="lg:pr-10 pr-5 max-md:px-5 flex flex-col gap-10 md:w-200 sticky top-10 md:max-h-[calc(100vh-50px)] pb-10 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <p className="text-[#5E5F60]! lg:flex hidden">Cart / Shipping / {id}</p>
+            {/* Visible breadcrumb. BreadcrumbList JSON-LD server par page.tsx se aata hai (isliye schema={false}) */}
+            <Breadcrumbs items={findProduct ? productBreadcrumbs(findProduct as unknown as SeoProduct) : []} schema={false} className="text-[#5E5F60]! lg:flex hidden" linkClassName="hover:underline" />
+
             <div className="flex flex-col gap-3">
-               <h2 className="text-headingColor">{findProduct?.name}</h2>
+               {/* Page ka ek hi h1 */}
+               <h1 className="text-headingColor">{findProduct?.name}</h1>
 
                {/* Pricing */}
                <div className="flex flex-col gap-1.5">
@@ -301,29 +357,18 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
                      <div className="flex items-center flex-wrap  gap-3.5">
                         {findProduct?.isVariable &&
                            findProduct?.variants.map((materials, i) => (
-                              <div
+                              // Link = crawlable URL (?material=...), onClick = instant UI update. replace + scroll={false} => history spam nahi, page jump nahi
+                              <Link
                                  key={i}
+                                 href={materialHref(materials.material)}
+                                 replace
+                                 scroll={false}
+                                 aria-current={selectedMaterials.material === materials.material ? "true" : undefined}
                                  className={`cursor-pointer active:scale-99 py-2 px-6 rounded-full border-2 ${selectedMaterials.material === materials.material ? "border-BtnBlack bg-BtnBlack" : "border-gray-400 bg-white"} `}
-                                 onClick={() => {
-                                    setSelectedMaterials({
-                                       material: materials.material,
-                                       price: materials.price,
-                                       colors: materials.colors,
-                                       stock: findProduct.stock,
-                                    });
-                                    // material change par us material ka pehla color select karo
-                                    // (warna purana color is material ki colors list mein nahi hota)
-                                    const firstHex = materials.colors?.[0]?.hex;
-                                    if (firstHex) {
-                                       setSelectedColor((prev) => {
-                                          const stillAvailable = materials.colors?.some((c) => c.hex?.code === prev.hex?.code);
-                                          return stillAvailable ? prev : { hex: firstHex, images: materials.colors?.[0]?.images || prev.images };
-                                       });
-                                    }
-                                 }}
+                                 onClick={() => selectMaterial(materials)}
                               >
                                  <p className={`${selectedMaterials.material === materials.material ? "text-white" : "text-textBlack"}  tracking-wide`}>{materials.material}</p>
-                              </div>
+                              </Link>
                            ))}
                      </div>
                   </div>
@@ -415,7 +460,7 @@ const SingleProductSection = ({ data, id }: { data?: Product; id?: ParamValue })
             <div>
                <div className=" text-white">
                   <div className="flex items-center gap-2 pl-6 border-b border-gray-400 pb-4 cursor-pointer">
-                     <Image src={"/Icons/SendIcon.svg"} width={20} height={20} alt="Send icon svg" />
+                     <Image src={"/Icons/SendIcon.svg"} width={20} height={20} alt="Share on WhatsApp" />
                      <p className="text-textBlack font-semibold!">Share on Whatsapp</p>
                   </div>
                   <div className="flex flex-col ">

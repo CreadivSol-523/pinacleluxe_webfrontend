@@ -52,7 +52,7 @@ const MainLayout = ({ children, isHeader = true, isFooter = true, isFilter, setI
    }, [isCartOpen, isFavoriteOpen]);
    const paddingClass = isHeader === false ? "pt-0!" : isTopbarEnabled ? "pt-28.5!" : "pt-17.5!";
    return (
-      <main>
+      <>
          <div onClick={() => setCartOpen(false)} className={isCartOpen ? "fixed w-full h-full z-60! bg-black/20 transition-all duration-500" : "fixed w-full h-full z-60! bg-transparent transition-all duration-500 pointer-events-none"}>
             <div onClick={(e) => e.stopPropagation()}>
                <Cart isOpen={isCartOpen} setIsSidebarOpen={setCartOpen} />
@@ -82,7 +82,7 @@ const MainLayout = ({ children, isHeader = true, isFooter = true, isFilter, setI
             isTopbarEnabled && <TopBar topbarData={topbar?.data as TopBarConfig} />
          )}
          {isStyle ? <div className={paddingClass}>{children}</div> : <div>{children}</div>} {isFooter && <Footer />}
-      </main>
+      </>
    );
 };
 

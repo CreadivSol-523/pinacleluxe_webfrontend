@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import dynamic from "next/dynamic";
 import { LoaderPinwheelIcon } from "../ui/AnimatedIcons/Loader";
 import Link from "next/link";
 
@@ -81,4 +80,4 @@ const Button = ({ name, bgcolor, className, disabled, onClick, isLoading, icon, 
    );
 };
 
-export default dynamic(() => Promise.resolve(Button), { ssr: false });
+export default Button;

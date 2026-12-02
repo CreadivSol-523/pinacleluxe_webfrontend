@@ -23,7 +23,7 @@ const NAV_LINK_COLORS: Record<string, string> = {
 };
 
 // Defined outside Header so its open/closed state isn't reset every time Header re-renders
-function AccordionItem({ label, children, depth = 0 }: { label: { name: string; href: string }; children?: (LeafItem | NestedItem)[]; depth?: number }) {
+function AccordionItem({ label, children, depth = 0, onNavigate }: { label: { name: string; href: string }; children?: (LeafItem | NestedItem)[]; depth?: number; onNavigate?: () => void }) {
    const [open, setOpen] = useState(depth === 0);
    const hasChildren = Boolean(children && children.length > 0);
 
@@ -31,11 +31,11 @@ function AccordionItem({ label, children, depth = 0 }: { label: { name: string; 
       <div className={`${depth === 0 ? "border-b border-gray-200" : ""}`}>
          {/* Row */}
          <div className={`flex items-center justify-between cursor-pointer ${depth === 0 ? "py-4 px-5" : depth === 1 ? "py-3 pl-8 pr-5" : "py-2 px-11"}`} onClick={() => hasChildren && setOpen((p) => !p)}>
-            {hasChildren && <a className={`${depth === 0 ? "text-[15px] text-textBlack!" : depth === 1 ? "text-[14px]  text-textBlack!" : "text-[13px] text-textBlack!"}`}>{label.name}</a>}
+            {hasChildren && <span className={`${depth === 0 ? "text-[15px] text-textBlack!" : depth === 1 ? "text-[14px] text-textBlack!" : "text-[13px] text-textBlack!"}`}>{label.name}</span>}
             {!hasChildren && (
-               <a href={label.href} className={`${depth === 0 ? "text-[15px] text-textBlack!" : depth === 1 ? "text-[14px]  text-textBlack!" : "text-[13px] text-textBlack!"}`}>
+               <Link href={label.href} onClick={onNavigate} className={`${depth === 0 ? "text-[15px] text-textBlack!" : depth === 1 ? "text-[14px]  text-textBlack!" : "text-[13px] text-textBlack!"}`}>
                   {label.name}
-               </a>
+               </Link>
             )}
             {hasChildren && (open ? <Minus size={16} className="text-gray-500 shrink-0" /> : <Plus size={16} className="text-gray-500 shrink-0" />)}
          </div>
@@ -49,13 +49,13 @@ function AccordionItem({ label, children, depth = 0 }: { label: { name: string; 
                         // Leaf node — { name, href }
                         if ("name" in child) {
                            return (
-                              <a key={i} href={child.href} className="block py-2 px-5 text-[13px]! text-gray-500 hover:text-gray-800 transition-colors">
+                              <Link key={i} href={child.href} onClick={onNavigate} className="block py-2 px-5 text-[13px]! text-gray-500 hover:text-gray-800 transition-colors">
                                  {child.name}
-                              </a>
+                              </Link>
                            );
                         }
                         // Nested AccordionItem
-                        return <AccordionItem key={i} label={child.label} children={child.children as (LeafItem | NestedItem)[]} depth={depth + 1} />;
+                        return <AccordionItem key={i} label={child.label} children={child.children as (LeafItem | NestedItem)[]} depth={depth + 1} onNavigate={onNavigate} />;
                      })}
                   </div>
                </div>
@@ -108,9 +108,11 @@ const Header = ({ setIsSidebarOpen, setIsFavoriteOpen }: { setIsSidebarOpen: (is
       return images;
    }, [activeMenu]);
 
+   // Closes both the mobile sidebar and the desktop mega panel (used on every link click)
    const closeSidebar = () => {
       setIsSidebar(false);
       setIsNavbar(false);
+      setHoveredImage(null);
    };
 
    // Lock page scroll while the mobile sidebar or the desktop mega panel is open
@@ -154,9 +156,9 @@ const Header = ({ setIsSidebarOpen, setIsFavoriteOpen }: { setIsSidebarOpen: (is
                         }}
                         key={item.id}
                      >
-                        <a href={item.label.href} className={`cursor-pointer ${NAV_LINK_COLORS[item.label.type] ?? ""}`}>
+                        <Link href={item.label.href} onClick={closeSidebar} className={`cursor-pointer ${NAV_LINK_COLORS[item.label.type] ?? ""}`}>
                            {item.label.name}
-                        </a>
+                        </Link>
                      </li>
                   ))}
                </ul>
@@ -202,9 +204,7 @@ const Header = ({ setIsSidebarOpen, setIsFavoriteOpen }: { setIsSidebarOpen: (is
 
                            return (
                               <div key={j} className="flex flex-col gap-3">
-                                 <a href={section.label.href || "#"} className="fontInterSemiBold text-headingColor text-sm font-semibold">
-                                    {section.label.name}
-                                 </a>
+                                 <span className="fontInterSemiBold text-headingColor text-sm font-semibold">{section.label.name}</span>
 
                                  {sectionHasChildren && (
                                     <ul className="flex flex-col gap-2" onMouseLeave={() => setHoveredImage(null)}>
@@ -212,9 +212,9 @@ const Header = ({ setIsSidebarOpen, setIsFavoriteOpen }: { setIsSidebarOpen: (is
                                           if (!("name" in child)) return null;
                                           return (
                                              <li key={k}>
-                                                <a onMouseEnter={() => setHoveredImage(child.image || null)} onFocus={() => setHoveredImage(child.image || null)} href={child.href} className="text-sm text-gray-500 hover:text-black hover:underline transition-colors">
+                                                <Link onMouseEnter={() => setHoveredImage(child.image || null)} onFocus={() => setHoveredImage(child.image || null)} onClick={closeSidebar} href={child.href} className="text-sm text-gray-500 hover:text-black hover:underline transition-colors">
                                                    {child.name}
-                                                </a>
+                                                </Link>
                                              </li>
                                           );
                                        })}
@@ -242,6 +242,7 @@ const Header = ({ setIsSidebarOpen, setIsFavoriteOpen }: { setIsSidebarOpen: (is
                               label={item.label} // { name: "Shop", href: "..." }
                               children={item.children} // nested array
                               depth={0}
+                              onNavigate={closeSidebar}
                            />
                         ))}
                      </div>
